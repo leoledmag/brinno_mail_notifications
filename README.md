@@ -112,6 +112,31 @@ same `config/brinno/<mailbox>/` folder and `info.json` cursor, so no e-mail is
 downloaded twice. The old "Brinno Mail Sensor" now shows the time of the last
 visit instead of the text "Mail Checked".
 
+## Brinno DUO web (no app needed)
+
+`docs/` contains a small web app that does what the Brinno DUO phone app does,
+straight from the browser, published with GitHub Pages:
+
+**https://leoledmag.github.io/brinno_mail_notifications/**
+
+- Sign in with your Brinno DUO account (or create one / reset the password).
+- List, add, rename and remove cameras; battery, firmware, last contact.
+- Live view, take pictures, browse the SD card and download its pictures.
+- Notification e-mail setting.
+- Wi-Fi setup: sends the Wi-Fi password to the camera with colour flashes,
+  exactly like the app.
+
+It is plain HTML/CSS/JavaScript with no build step and no server of its own:
+the browser talks directly to Brinno's Firebase project and camera server.
+The session is kept in the browser's local storage until you sign out.
+Tests: `cd web-tests && npm install && npm test`.
+
+Limitations: a camera assigned to an unencrypted `ws://` camera server cannot
+be reached from an `https` page (the browser blocks it); and if Brinno ever
+restricts its API key to its own sites, sign-in from this page will fail.
+
+Not affiliated with Brinno.
+
 ## License
 
 MIT. See [LICENSE](LICENSE).
