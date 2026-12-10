@@ -11,5 +11,5 @@
   "issue_tracker": "https://github.com/leoledmag/brinno_mail_notifications/issues",
   "loggers": ["imapclient"],
   "requirements": ["imapclient>=3.0.0", "pillow", "imageio>=2.31", "imageio-ffmpeg>=0.4.9"],
-  "version": "2.0.0"
+  "version": "2.0.1"
 }

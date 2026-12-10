@@ -95,7 +95,7 @@ async def test_mailbox_entities_and_visit(
     assert bus_events[0].data["mailbox_name"] == "Mirilla"
     assert bus_events[0].data["gif"].endswith("20261209-210000A.gif")
     assert hass.states.get(visitor.entity_id).state == "on"
-    assert hass.states.get(event_entity_id).attributes["event_type"] == "visit"
+    assert hass.states.get(event_entity_id).attributes["event_type"] == "ring"
     assert hass.states.get(event_entity_id).attributes["mp4"].endswith(".mp4")
     assert hass.states.get("camera.mirilla").attributes["access_token"] != token_before
 
