@@ -1,0 +1,10 @@
+{
+  "name": "Brinno DUO web",
+  "short_name": "Brinno DUO",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#111418",
+  "theme_color": "#111418",
+  "icons": [{ "src": "img/icon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}
