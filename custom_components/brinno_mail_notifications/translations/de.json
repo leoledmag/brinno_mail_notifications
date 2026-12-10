@@ -2,7 +2,8 @@
   "config": {
     "step": {
       "user": {
-        "title": "Brinno Mail-Benachrichtigungen einrichten",
+        "title": "Brinno Mail Notifications einrichten",
+        "description": "Postfach, das die Alarm-E-Mails der Brinno DUO empfängt (die in der Brinno-DUO-App eingestellte „Notification email“).",
         "data": {
           "mailbox_name": "Postfachname",
           "imap_server": "IMAP-Server",
@@ -12,12 +13,146 @@
           "password": "Passwort",
           "mark_as_read": "E-Mails als gelesen markieren",
           "delete_after_download": "E-Mails nach dem Herunterladen löschen"
+        },
+        "data_description": {
+          "mailbox_name": "Name dieses Postfachs in Home Assistant. Er ist auch der Ordnername unter config/brinno.",
+          "imap_server": "Hostname des IMAP-Servers des Postfachs, zum Beispiel imap.gmail.com.",
+          "imap_port": "Port des IMAP-Servers: meist 993 mit SSL, 143 ohne.",
+          "use_ssl": "Über SSL/TLS mit dem IMAP-Server verbinden.",
+          "email": "E-Mail-Adresse (IMAP-Benutzer) des Postfachs, das die Brinno-Alarme empfängt.",
+          "password": "Passwort des Postfachs. Gmail und Outlook benötigen ein App-Passwort.",
+          "mark_as_read": "Jede Brinno-Alarm-E-Mail als gelesen markieren, sobald ihre Bilder gespeichert sind.",
+          "delete_after_download": "Jede Brinno-Alarm-E-Mail löschen, sobald ihre Bilder gespeichert sind."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Postfach-Passwort",
+        "description": "Der IMAP-Server hat das Passwort für {email} abgelehnt.",
+        "data": {
+          "password": "Passwort"
+        },
+        "data_description": {
+          "password": "Neues Passwort (oder App-Passwort) des Postfachs."
         }
       }
     },
     "error": {
-      "name_exists": "Postfachname existiert bereits"
+      "name_exists": "Postfachname existiert bereits",
+      "invalid_auth": "Der IMAP-Server hat die E-Mail-Adresse oder das Passwort abgelehnt",
+      "cannot_connect": "Verbindung zum IMAP-Server nicht möglich",
+      "invalid_folder": "Dieser Ordner existiert im Postfach nicht",
+      "unknown": "Unerwarteter Fehler"
+    },
+    "abort": {
+      "reauth_successful": "Passwort aktualisiert",
+      "already_configured": "Dieses Postfach ist bereits eingerichtet"
     }
   },
-  "title": "Brinno Mail-Benachrichtigungen"
+  "options": {
+    "step": {
+      "init": {
+        "title": "Brinno-Optionen",
+        "description": "Filter für die Alarm-E-Mails und optional dein Brinno-DUO-App-Konto: Es fügt die Live-Ansicht, eine Taste zum Aufnehmen von Bildern sowie Akku, Firmware und Verbindung der Kamera hinzu.",
+        "data": {
+          "imap_folder": "IMAP-Ordner",
+          "sender_filter": "Absenderfilter",
+          "subject_filter": "Betrefffilter",
+          "visitor_timeout": "Einschaltdauer des Besuchersensors",
+          "cloud_email": "E-Mail der Brinno-DUO-App (optional)",
+          "cloud_password": "Passwort der Brinno-DUO-App",
+          "live_max_seconds": "Maximale Live-Ansicht pro Sitzung"
+        },
+        "data_description": {
+          "sender_filter": "Nur E-Mails, deren Absender diesen Text enthält. Leer lassen, um jeden Absender zu akzeptieren.",
+          "subject_filter": "Nur E-Mails, deren Betreff diesen Text enthält. Leer lassen, um jeden Betreff zu akzeptieren.",
+          "visitor_timeout": "Wie lange der Besuchersensor nach einem neuen Besuch eingeschaltet bleibt.",
+          "cloud_email": "Konto, mit dem du dich in der Brinno-DUO-App anmeldest. Leer lassen, um die Kamerastatus-Entitäten zu deaktivieren.",
+          "live_max_seconds": "Die Kamera läuft mit Batterien: Die Live-Ansicht endet nach dieser Zeit (zum Fortfahren erneut öffnen).",
+          "imap_folder": "Ordner mit den Brinno-Alarmen. Ändern, wenn eine Mailregel sie aus dem Posteingang verschiebt.",
+          "cloud_password": "Passwort des Brinno-DUO-App-Kontos."
+        }
+      }
+    },
+    "error": {
+      "cloud_incomplete": "Gib E-Mail und Passwort von Brinno DUO ein oder lass beide leer",
+      "cloud_invalid_auth": "Das Brinno-DUO-Konto hat die E-Mail-Adresse oder das Passwort abgelehnt",
+      "cloud_cannot_connect": "Die Brinno-DUO-Cloud ist nicht erreichbar",
+      "invalid_auth": "Der IMAP-Server hat die E-Mail-Adresse oder das Passwort abgelehnt",
+      "cannot_connect": "Verbindung zum IMAP-Server nicht möglich",
+      "invalid_folder": "Dieser Ordner existiert im Postfach nicht",
+      "unknown": "Unerwarteter Fehler"
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "visitor": {
+        "name": "Besucher"
+      },
+      "connected": {
+        "name": "Verbunden"
+      }
+    },
+    "event": {
+      "visit": {
+        "name": "Besuch",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "ring": "Besuch"
+            }
+          }
+        }
+      }
+    },
+    "sensor": {
+      "last_visit": {
+        "name": "Letzter Besuch"
+      },
+      "last_check": {
+        "name": "Letzte Postfachprüfung"
+      },
+      "last_contact": {
+        "name": "Letzter Kontakt"
+      },
+      "firmware": {
+        "name": "Firmware"
+      }
+    },
+    "camera": {
+      "live": {
+        "name": "Live"
+      }
+    },
+    "button": {
+      "take_pictures": {
+        "name": "Bilder aufnehmen"
+      }
+    }
+  },
+  "exceptions": {
+    "unknown_mailbox": {
+      "message": "Kein geladenes Brinno-Postfach mit dem Namen {mailbox_name}"
+    }
+  },
+  "services": {
+    "check_mail": {
+      "name": "E-Mails prüfen",
+      "description": "Prüft das Postfach jetzt auf neue Brinno-DUO-Alarm-E-Mails oder lädt eine Nachricht erneut herunter.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Konfigurationseintrag",
+          "description": "Zu prüfendes Brinno-Postfach. Dies oder den Postfachnamen angeben."
+        },
+        "mailbox_name": {
+          "name": "Postfachname",
+          "description": "Name des eingerichteten Postfachs. Dies oder den Konfigurationseintrag angeben."
+        },
+        "mail_uuid": {
+          "name": "Nachrichten-UID",
+          "description": "IMAP-UID einer Nachricht, die erneut heruntergeladen werden soll (optional)."
+        }
+      }
+    }
+  },
+  "title": "Brinno Mail Notifications"
 }

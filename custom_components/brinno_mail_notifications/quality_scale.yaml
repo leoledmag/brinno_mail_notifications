@@ -1,0 +1,101 @@
+rules:
+  # Bronze
+  action-setup: done
+  appropriate-polling:
+    status: done
+    comment: |
+      The mailbox is checked every 30 seconds (e-mails are the only source of
+      visits) and the Brinno cloud every 5 minutes (battery and status change
+      slowly). Neither interval is user-configurable.
+  brands:
+    status: done
+    comment: |
+      Icons are shipped in brand/ inside the integration. A core submission
+      also needs them in the home-assistant/brands repository.
+  common-modules: done
+  config-flow: done
+  config-flow-test-coverage: done
+  dependency-transparency: done
+  docs-actions: done
+  docs-conditions:
+    status: exempt
+    comment: The integration does not provide conditions.
+  docs-high-level-description: done
+  docs-installation-instructions: done
+  docs-removal-instructions: done
+  docs-triggers:
+    status: exempt
+    comment: The integration does not provide triggers.
+  entity-event-setup: done
+  entity-unique-id: done
+  has-entity-name: done
+  runtime-data: done
+  test-before-configure: done
+  test-before-setup: done
+  unique-config-entry: done
+
+  # Silver
+  action-exceptions: done
+  config-entry-unloading: done
+  docs-configuration-parameters: done
+  docs-installation-parameters: done
+  entity-unavailable: done
+  integration-owner: done
+  log-when-unavailable: done
+  parallel-updates:
+    status: todo
+    comment: PARALLEL_UPDATES is not set on the platforms yet.
+  reauthentication-flow:
+    status: todo
+    comment: |
+      The IMAP password has a reauth flow; the optional Brinno cloud account
+      does not.
+  test-coverage:
+    status: todo
+    comment: |
+      config_flow.py, __init__.py and services.py are fully covered; camera,
+      sensor, event and media_source are not.
+
+  # Gold
+  devices: done
+  diagnostics: done
+  discovery:
+    status: exempt
+    comment: |
+      The camera talks only to the Brinno cloud and to e-mail; there is
+      nothing on the local network to discover.
+  discovery-update-info:
+    status: exempt
+    comment: The integration does not use discovery.
+  docs-data-update: todo
+  docs-examples: done
+  docs-known-limitations: todo
+  docs-supported-devices: done
+  docs-supported-functions: done
+  docs-troubleshooting: todo
+  docs-use-cases: todo
+  dynamic-devices:
+    status: todo
+    comment: Cameras added to the Brinno account appear only after a reload.
+  entity-category: done
+  entity-device-class: done
+  entity-disabled-by-default: todo
+  entity-translations: done
+  exception-translations:
+    status: todo
+    comment: Only the check_mail action error is translated.
+  icon-translations: todo
+  reconfiguration-flow:
+    status: todo
+    comment: The IMAP server and account cannot be changed without re-adding.
+  repair-issues: todo
+  stale-devices:
+    status: todo
+    comment: Cameras removed from the Brinno account are not removed.
+
+  # Platinum
+  async-dependency:
+    status: todo
+    comment: imapclient is synchronous and runs in the executor.
+  inject-websession: done
+  strict-typing: todo

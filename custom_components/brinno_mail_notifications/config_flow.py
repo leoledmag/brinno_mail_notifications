@@ -29,7 +29,6 @@ from .cloud import BrinnoAuthError, BrinnoDuoCloud, BrinnoError
 from .const import (
     CONF_CLOUD_EMAIL,
     CONF_CLOUD_PASSWORD,
-    CONF_CLOUD_SCAN_INTERVAL,
     CONF_DELETE_AFTER_DOWNLOAD,
     CONF_EMAIL,
     CONF_IMAP_FOLDER,
@@ -39,15 +38,12 @@ from .const import (
     CONF_MAILBOX_NAME,
     CONF_MARK_AS_READ,
     CONF_PASSWORD,
-    CONF_SCAN_INTERVAL,
     CONF_SENDER_FILTER,
     CONF_SUBJECT_FILTER,
     CONF_USE_SSL,
     CONF_VISITOR_TIMEOUT,
-    DEFAULT_CLOUD_SCAN_INTERVAL,
     DEFAULT_IMAP_FOLDER,
     DEFAULT_LIVE_MAX_SECONDS,
-    DEFAULT_SCAN_INTERVAL,
     DEFAULT_SENDER_FILTER,
     DEFAULT_SUBJECT_FILTER,
     DEFAULT_VISITOR_TIMEOUT,
@@ -99,6 +95,9 @@ async def _async_test_imap(
     except MailError as err:
         _LOGGER.debug("IMAP test failed: %s", err)
         return "cannot_connect"
+    except Exception:  # noqa: BLE001 - shown to the user as "unknown"
+        _LOGGER.exception("Unexpected error testing the IMAP connection")
+        return "unknown"
     return None
 
 
@@ -106,6 +105,7 @@ class BrinnoMailNotificationsConfigFlow(ConfigFlow, domain=DOMAIN):
     """Handle a config flow."""
 
     VERSION = 1
+    MINOR_VERSION = 2
 
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
@@ -116,6 +116,8 @@ class BrinnoMailNotificationsConfigFlow(ConfigFlow, domain=DOMAIN):
                 entry.data.get(CONF_MAILBOX_NAME)
                 for entry in self._async_current_entries()
             ]
+            await self.async_set_unique_id(user_input[CONF_EMAIL].strip().lower())
+            self._abort_if_unique_id_configured()
             if user_input[CONF_MAILBOX_NAME] in names:
                 errors["base"] = "name_exists"
             elif error := await _async_test_imap(
@@ -187,12 +189,7 @@ class BrinnoOptionsFlow(OptionsFlow):
                 key: (value.strip() if isinstance(value, str) else value)
                 for key, value in user_input.items()
             }
-            for key in (
-                CONF_SCAN_INTERVAL,
-                CONF_VISITOR_TIMEOUT,
-                CONF_CLOUD_SCAN_INTERVAL,
-                CONF_LIVE_MAX_SECONDS,
-            ):
+            for key in (CONF_VISITOR_TIMEOUT, CONF_LIVE_MAX_SECONDS):
                 user_input[key] = int(user_input[key])
             folder = user_input.get(CONF_IMAP_FOLDER) or DEFAULT_IMAP_FOLDER
             user_input[CONF_IMAP_FOLDER] = folder
@@ -217,16 +214,15 @@ class BrinnoOptionsFlow(OptionsFlow):
                 except BrinnoError as err:
                     _LOGGER.debug("Brinno cloud test failed: %s", err)
                     errors["base"] = "cloud_cannot_connect"
+                except Exception:  # noqa: BLE001 - shown to the user as "unknown"
+                    _LOGGER.exception("Unexpected error signing in to the Brinno cloud")
+                    errors["base"] = "unknown"
             if not errors:
                 return self.async_create_entry(data=user_input)
 
         options = {**self.config_entry.options, **(user_input or {})}
         schema = vol.Schema(
             {
-                vol.Required(
-                    CONF_SCAN_INTERVAL,
-                    default=options.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL),
-                ): _seconds(10, 3600),
                 vol.Optional(
                     CONF_IMAP_FOLDER,
                     default=options.get(CONF_IMAP_FOLDER, DEFAULT_IMAP_FOLDER),
@@ -249,12 +245,6 @@ class BrinnoOptionsFlow(OptionsFlow):
                 vol.Optional(
                     CONF_CLOUD_PASSWORD, default=options.get(CONF_CLOUD_PASSWORD, "")
                 ): PASSWORD,
-                vol.Required(
-                    CONF_CLOUD_SCAN_INTERVAL,
-                    default=options.get(
-                        CONF_CLOUD_SCAN_INTERVAL, DEFAULT_CLOUD_SCAN_INTERVAL
-                    ),
-                ): _seconds(60, 86400),
                 vol.Required(
                     CONF_LIVE_MAX_SECONDS,
                     default=options.get(CONF_LIVE_MAX_SECONDS, DEFAULT_LIVE_MAX_SECONDS),

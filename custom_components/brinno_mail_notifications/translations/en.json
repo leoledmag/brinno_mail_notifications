@@ -13,6 +13,16 @@
           "password": "Password",
           "mark_as_read": "Mark emails as read",
           "delete_after_download": "Delete emails after download"
+        },
+        "data_description": {
+          "mailbox_name": "Name for this mailbox in Home Assistant. It is also the folder name under config/brinno.",
+          "imap_server": "Host name of the IMAP server of the mailbox, for example imap.gmail.com.",
+          "imap_port": "Port of the IMAP server: usually 993 with SSL, 143 without.",
+          "use_ssl": "Connect to the IMAP server over SSL/TLS.",
+          "email": "E-mail address (IMAP user) of the mailbox that receives the Brinno alerts.",
+          "password": "Password of the mailbox. Gmail and Outlook need an app password.",
+          "mark_as_read": "Mark each Brinno alert e-mail as read once its pictures are saved.",
+          "delete_after_download": "Delete each Brinno alert e-mail once its pictures are saved."
         }
       },
       "reauth_confirm": {
@@ -20,6 +30,9 @@
         "description": "The IMAP server rejected the password for {email}.",
         "data": {
           "password": "Password"
+        },
+        "data_description": {
+          "password": "New password (or app password) of the mailbox."
         }
       }
     },
@@ -27,26 +40,26 @@
       "name_exists": "Mailbox name already exists",
       "invalid_auth": "The IMAP server rejected the e-mail or password",
       "cannot_connect": "Cannot connect to the IMAP server",
-      "invalid_folder": "That folder does not exist in the mailbox"
+      "invalid_folder": "That folder does not exist in the mailbox",
+      "unknown": "Unexpected error"
     },
     "abort": {
-      "reauth_successful": "Password updated"
+      "reauth_successful": "Password updated",
+      "already_configured": "This mailbox is already configured"
     }
   },
   "options": {
     "step": {
       "init": {
         "title": "Brinno options",
-        "description": "Mailbox polling and, optionally, your Brinno DUO app account: it adds the live view, a button to take pictures, and the battery, firmware and connection of the camera.",
+        "description": "Filters for the alert e-mails and, optionally, your Brinno DUO app account: it adds the live view, a button to take pictures, and the battery, firmware and connection of the camera.",
         "data": {
-          "scan_interval": "Mailbox check interval",
           "imap_folder": "IMAP folder",
           "sender_filter": "Sender filter",
           "subject_filter": "Subject filter",
           "visitor_timeout": "Visitor sensor on time",
           "cloud_email": "Brinno DUO app e-mail (optional)",
           "cloud_password": "Brinno DUO app password",
-          "cloud_scan_interval": "Brinno cloud update interval",
           "live_max_seconds": "Maximum live view per session"
         },
         "data_description": {
@@ -54,7 +67,9 @@
           "subject_filter": "Only e-mails whose subject contains this text. Leave empty to accept any subject.",
           "visitor_timeout": "How long the visitor binary sensor stays on after a new visit.",
           "cloud_email": "Account used to sign in to the Brinno DUO app. Leave empty to disable the camera status entities.",
-          "live_max_seconds": "The camera runs on batteries: the live view stops after this time (open it again to continue)."
+          "live_max_seconds": "The camera runs on batteries: the live view stops after this time (open it again to continue).",
+          "imap_folder": "Folder that holds the Brinno alerts. Change it if a mail rule moves them out of the inbox.",
+          "cloud_password": "Password of the Brinno DUO app account."
         }
       }
     },
@@ -64,7 +79,8 @@
       "cloud_cannot_connect": "Cannot reach the Brinno DUO cloud",
       "invalid_auth": "The IMAP server rejected the e-mail or password",
       "cannot_connect": "Cannot connect to the IMAP server",
-      "invalid_folder": "That folder does not exist in the mailbox"
+      "invalid_folder": "That folder does not exist in the mailbox",
+      "unknown": "Unexpected error"
     }
   },
   "entity": {
@@ -123,9 +139,13 @@
       "name": "Check mail",
       "description": "Check the mailbox for new Brinno DUO alert e-mails now, or download one message again.",
       "fields": {
+        "config_entry_id": {
+          "name": "Config entry",
+          "description": "Brinno mailbox to check. Use this or the mailbox name."
+        },
         "mailbox_name": {
           "name": "Mailbox name",
-          "description": "Name of the configured mailbox."
+          "description": "Name of the configured mailbox. Use this or the config entry."
         },
         "mail_uuid": {
           "name": "Message UID",

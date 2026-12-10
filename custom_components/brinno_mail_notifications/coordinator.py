@@ -13,7 +13,13 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, Upda
 from homeassistant.util import dt as dt_util
 
 from .cloud import BrinnoCamera, BrinnoDuoCloud, BrinnoError
-from .const import CONF_MAILBOX_NAME, DOMAIN, EVENT_VISIT
+from .const import (
+    CLOUD_SCAN_INTERVAL,
+    CONF_MAILBOX_NAME,
+    DOMAIN,
+    EVENT_VISIT,
+    MAIL_SCAN_INTERVAL,
+)
 from .mail_handler import MailAuthError, MailError, MailHandler, Visit
 
 _LOGGER = logging.getLogger(__name__)
@@ -38,14 +44,13 @@ class BrinnoMailCoordinator(DataUpdateCoordinator[MailData]):
         hass: HomeAssistant,
         entry: ConfigEntry,
         handler: MailHandler,
-        scan_interval: int,
     ) -> None:
         super().__init__(
             hass,
             _LOGGER,
             config_entry=entry,
             name=f"{DOMAIN} mail {entry.data[CONF_MAILBOX_NAME]}",
-            update_interval=timedelta(seconds=scan_interval),
+            update_interval=timedelta(seconds=MAIL_SCAN_INTERVAL),
         )
         self.handler = handler
         self.mailbox_name: str = entry.data[CONF_MAILBOX_NAME]
@@ -106,14 +111,13 @@ class BrinnoCloudCoordinator(DataUpdateCoordinator[dict[str, BrinnoCamera]]):
         hass: HomeAssistant,
         entry: ConfigEntry,
         client: BrinnoDuoCloud,
-        scan_interval: int,
     ) -> None:
         super().__init__(
             hass,
             _LOGGER,
             config_entry=entry,
             name=f"{DOMAIN} cloud {entry.data[CONF_MAILBOX_NAME]}",
-            update_interval=timedelta(seconds=scan_interval),
+            update_interval=timedelta(seconds=CLOUD_SCAN_INTERVAL),
         )
         self.client = client
         # E-mail the camera server expects in HELLO (the app's

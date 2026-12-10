@@ -1,0 +1,158 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Konfigurer Brinno Mail Notifications",
+        "description": "Postkasse, der modtager alarm-e-mails fra Brinno DUO (den \"Notification email\", der er indstillet i Brinno DUO-appen).",
+        "data": {
+          "mailbox_name": "Postkassens navn",
+          "imap_server": "IMAP-server",
+          "imap_port": "IMAP-port",
+          "use_ssl": "Brug SSL",
+          "email": "E-mail",
+          "password": "Adgangskode",
+          "mark_as_read": "Markér e-mails som læst",
+          "delete_after_download": "Slet e-mails efter download"
+        },
+        "data_description": {
+          "mailbox_name": "Navn på postkassen i Home Assistant. Det er også mappenavnet under config/brinno.",
+          "imap_server": "Værtsnavn på postkassens IMAP-server, for eksempel imap.gmail.com.",
+          "imap_port": "IMAP-serverens port: normalt 993 med SSL, 143 uden.",
+          "use_ssl": "Forbind til IMAP-serveren via SSL/TLS.",
+          "email": "E-mailadresse (IMAP-bruger) for postkassen, der modtager Brinno-alarmerne.",
+          "password": "Postkassens adgangskode. Gmail og Outlook kræver en app-adgangskode.",
+          "mark_as_read": "Markér hver Brinno-alarm-e-mail som læst, når billederne er gemt.",
+          "delete_after_download": "Slet hver Brinno-alarm-e-mail, når billederne er gemt."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Postkassens adgangskode",
+        "description": "IMAP-serveren afviste adgangskoden til {email}.",
+        "data": {
+          "password": "Adgangskode"
+        },
+        "data_description": {
+          "password": "Ny adgangskode (eller app-adgangskode) til postkassen."
+        }
+      }
+    },
+    "error": {
+      "name_exists": "Der findes allerede en postkasse med det navn",
+      "invalid_auth": "IMAP-serveren afviste e-mailadressen eller adgangskoden",
+      "cannot_connect": "Kan ikke oprette forbindelse til IMAP-serveren",
+      "invalid_folder": "Mappen findes ikke i postkassen",
+      "unknown": "Uventet fejl"
+    },
+    "abort": {
+      "reauth_successful": "Adgangskoden er opdateret",
+      "already_configured": "Denne postkasse er allerede konfigureret"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Brinno-indstillinger",
+        "description": "Filtre for alarm-e-mails og, valgfrit, din Brinno DUO-appkonto: den tilføjer livevisning, en knap til at tage billeder samt kameraets batteri, firmware og forbindelse.",
+        "data": {
+          "imap_folder": "IMAP-mappe",
+          "sender_filter": "Afsenderfilter",
+          "subject_filter": "Emnefilter",
+          "visitor_timeout": "Tændt-tid for besøgssensoren",
+          "cloud_email": "E-mail til Brinno DUO-appen (valgfrit)",
+          "cloud_password": "Adgangskode til Brinno DUO-appen",
+          "live_max_seconds": "Maksimal livevisning pr. session"
+        },
+        "data_description": {
+          "sender_filter": "Kun e-mails, hvis afsender indeholder denne tekst. Lad feltet være tomt for at acceptere alle afsendere.",
+          "subject_filter": "Kun e-mails, hvis emne indeholder denne tekst. Lad feltet være tomt for at acceptere alle emner.",
+          "visitor_timeout": "Hvor længe besøgssensoren forbliver tændt efter et nyt besøg.",
+          "cloud_email": "Kontoen, du logger ind i Brinno DUO-appen med. Lad feltet være tomt for at deaktivere kameraets statusenheder.",
+          "live_max_seconds": "Kameraet kører på batterier: livevisningen stopper efter denne tid (åbn den igen for at fortsætte).",
+          "imap_folder": "Mappe, som Brinno-alarmerne havner i. Skift den, hvis en mailregel flytter dem ud af indbakken.",
+          "cloud_password": "Adgangskode til Brinno DUO-appkontoen."
+        }
+      }
+    },
+    "error": {
+      "cloud_incomplete": "Angiv både e-mail og adgangskode til Brinno DUO, eller lad begge være tomme",
+      "cloud_invalid_auth": "Brinno DUO-kontoen afviste e-mailadressen eller adgangskoden",
+      "cloud_cannot_connect": "Kan ikke nå Brinno DUO-skyen",
+      "invalid_auth": "IMAP-serveren afviste e-mailadressen eller adgangskoden",
+      "cannot_connect": "Kan ikke oprette forbindelse til IMAP-serveren",
+      "invalid_folder": "Mappen findes ikke i postkassen",
+      "unknown": "Uventet fejl"
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "visitor": {
+        "name": "Besøgende"
+      },
+      "connected": {
+        "name": "Forbundet"
+      }
+    },
+    "event": {
+      "visit": {
+        "name": "Besøg",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "ring": "Besøg"
+            }
+          }
+        }
+      }
+    },
+    "sensor": {
+      "last_visit": {
+        "name": "Seneste besøg"
+      },
+      "last_check": {
+        "name": "Seneste tjek af postkassen"
+      },
+      "last_contact": {
+        "name": "Seneste kontakt"
+      },
+      "firmware": {
+        "name": "Firmware"
+      }
+    },
+    "camera": {
+      "live": {
+        "name": "Live"
+      }
+    },
+    "button": {
+      "take_pictures": {
+        "name": "Tag billeder"
+      }
+    }
+  },
+  "exceptions": {
+    "unknown_mailbox": {
+      "message": "Ingen indlæst Brinno-postkasse med navnet {mailbox_name}"
+    }
+  },
+  "services": {
+    "check_mail": {
+      "name": "Tjek e-mail",
+      "description": "Tjek postkassen for nye alarm-e-mails fra Brinno DUO nu, eller download én besked igen.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Konfigurationspost",
+          "description": "Brinno-postkasse, der skal tjekkes. Brug dette eller postkassens navn."
+        },
+        "mailbox_name": {
+          "name": "Postkassens navn",
+          "description": "Navnet på den konfigurerede postkasse. Brug dette eller konfigurationsposten."
+        },
+        "mail_uuid": {
+          "name": "Beskedens UID",
+          "description": "IMAP-UID for en besked, der skal downloades igen (valgfrit)."
+        }
+      }
+    }
+  },
+  "title": "Brinno Mail Notifications"
+}

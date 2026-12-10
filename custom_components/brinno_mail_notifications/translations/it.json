@@ -1,0 +1,158 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Configura Brinno Mail Notifications",
+        "description": "Casella di posta che riceve le e-mail di avviso del Brinno DUO (la \"Notification email\" impostata nell'app Brinno DUO).",
+        "data": {
+          "mailbox_name": "Nome della casella di posta",
+          "imap_server": "Server IMAP",
+          "imap_port": "Porta IMAP",
+          "use_ssl": "Usa SSL",
+          "email": "E-mail",
+          "password": "Password",
+          "mark_as_read": "Segna le e-mail come lette",
+          "delete_after_download": "Elimina le e-mail dopo il download"
+        },
+        "data_description": {
+          "mailbox_name": "Nome di questa casella in Home Assistant. È anche il nome della cartella in config/brinno.",
+          "imap_server": "Nome host del server IMAP della casella, ad esempio imap.gmail.com.",
+          "imap_port": "Porta del server IMAP: di solito 993 con SSL, 143 senza.",
+          "use_ssl": "Connettiti al server IMAP tramite SSL/TLS.",
+          "email": "Indirizzo e-mail (utente IMAP) della casella che riceve gli avvisi Brinno.",
+          "password": "Password della casella. Gmail e Outlook richiedono una password per le app.",
+          "mark_as_read": "Segna come letta ogni e-mail di avviso Brinno dopo averne salvato le foto.",
+          "delete_after_download": "Elimina ogni e-mail di avviso Brinno dopo averne salvato le foto."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Password della casella di posta",
+        "description": "Il server IMAP ha rifiutato la password di {email}.",
+        "data": {
+          "password": "Password"
+        },
+        "data_description": {
+          "password": "Nuova password (o password per le app) della casella."
+        }
+      }
+    },
+    "error": {
+      "name_exists": "Il nome della casella esiste già",
+      "invalid_auth": "Il server IMAP ha rifiutato l'e-mail o la password",
+      "cannot_connect": "Impossibile connettersi al server IMAP",
+      "invalid_folder": "Questa cartella non esiste nella casella di posta",
+      "unknown": "Errore imprevisto"
+    },
+    "abort": {
+      "reauth_successful": "Password aggiornata",
+      "already_configured": "Questa casella di posta è già configurata"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Opzioni Brinno",
+        "description": "Filtri per le e-mail di avviso e, facoltativamente, il tuo account dell'app Brinno DUO: aggiunge la visione dal vivo, un pulsante per scattare foto e la batteria, il firmware e la connessione della telecamera.",
+        "data": {
+          "imap_folder": "Cartella IMAP",
+          "sender_filter": "Filtro mittente",
+          "subject_filter": "Filtro oggetto",
+          "visitor_timeout": "Durata di attivazione del sensore visitatore",
+          "cloud_email": "E-mail dell'app Brinno DUO (facoltativa)",
+          "cloud_password": "Password dell'app Brinno DUO",
+          "live_max_seconds": "Durata massima della visione dal vivo per sessione"
+        },
+        "data_description": {
+          "sender_filter": "Solo e-mail il cui mittente contiene questo testo. Lascia vuoto per accettare qualsiasi mittente.",
+          "subject_filter": "Solo e-mail il cui oggetto contiene questo testo. Lascia vuoto per accettare qualsiasi oggetto.",
+          "visitor_timeout": "Per quanto tempo il sensore visitatore resta attivo dopo una nuova visita.",
+          "cloud_email": "Account con cui accedi all'app Brinno DUO. Lascia vuoto per disattivare le entità di stato della telecamera.",
+          "live_max_seconds": "La telecamera funziona a batteria: la visione dal vivo si interrompe dopo questo tempo (riaprila per continuare).",
+          "imap_folder": "Cartella in cui arrivano gli avvisi Brinno. Cambiala se una regola di posta li sposta fuori dalla posta in arrivo.",
+          "cloud_password": "Password dell'account dell'app Brinno DUO."
+        }
+      }
+    },
+    "error": {
+      "cloud_incomplete": "Inserisci sia l'e-mail sia la password di Brinno DUO, oppure lasciale entrambe vuote",
+      "cloud_invalid_auth": "L'account Brinno DUO ha rifiutato l'e-mail o la password",
+      "cloud_cannot_connect": "Impossibile raggiungere il cloud Brinno DUO",
+      "invalid_auth": "Il server IMAP ha rifiutato l'e-mail o la password",
+      "cannot_connect": "Impossibile connettersi al server IMAP",
+      "invalid_folder": "Questa cartella non esiste nella casella di posta",
+      "unknown": "Errore imprevisto"
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "visitor": {
+        "name": "Visitatore"
+      },
+      "connected": {
+        "name": "Connessa"
+      }
+    },
+    "event": {
+      "visit": {
+        "name": "Visita",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "ring": "Visita"
+            }
+          }
+        }
+      }
+    },
+    "sensor": {
+      "last_visit": {
+        "name": "Ultima visita"
+      },
+      "last_check": {
+        "name": "Ultimo controllo della casella"
+      },
+      "last_contact": {
+        "name": "Ultimo contatto"
+      },
+      "firmware": {
+        "name": "Firmware"
+      }
+    },
+    "camera": {
+      "live": {
+        "name": "Dal vivo"
+      }
+    },
+    "button": {
+      "take_pictures": {
+        "name": "Scatta foto"
+      }
+    }
+  },
+  "exceptions": {
+    "unknown_mailbox": {
+      "message": "Nessuna casella Brinno caricata con il nome {mailbox_name}"
+    }
+  },
+  "services": {
+    "check_mail": {
+      "name": "Controlla la posta",
+      "description": "Controlla ora la casella per nuove e-mail di avviso Brinno DUO, oppure scarica di nuovo un messaggio.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Voce di configurazione",
+          "description": "Casella Brinno da controllare. Usa questo campo o il nome della casella."
+        },
+        "mailbox_name": {
+          "name": "Nome della casella di posta",
+          "description": "Nome della casella configurata. Usa questo campo o la voce di configurazione."
+        },
+        "mail_uuid": {
+          "name": "UID del messaggio",
+          "description": "UID IMAP di un messaggio da scaricare di nuovo (facoltativo)."
+        }
+      }
+    }
+  },
+  "title": "Brinno Mail Notifications"
+}

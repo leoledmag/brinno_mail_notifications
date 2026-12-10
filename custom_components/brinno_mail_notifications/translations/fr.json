@@ -2,22 +2,157 @@
   "config": {
     "step": {
       "user": {
-        "title": "Configurer les notifications de courrier Brinno",
+        "title": "Configurer Brinno Mail Notifications",
+        "description": "Boîte aux lettres qui reçoit les e-mails d'alerte du Brinno DUO (la « Notification email » définie dans l'application Brinno DUO).",
         "data": {
           "mailbox_name": "Nom de la boîte aux lettres",
           "imap_server": "Serveur IMAP",
           "imap_port": "Port IMAP",
           "use_ssl": "Utiliser SSL",
-          "email": "Email",
+          "email": "E-mail",
           "password": "Mot de passe",
-          "mark_as_read": "Marquer les emails comme lus",
-          "delete_after_download": "Supprimer les emails après téléchargement"
+          "mark_as_read": "Marquer les e-mails comme lus",
+          "delete_after_download": "Supprimer les e-mails après téléchargement"
+        },
+        "data_description": {
+          "mailbox_name": "Nom de cette boîte aux lettres dans Home Assistant. C'est aussi le nom du dossier dans config/brinno.",
+          "imap_server": "Nom d'hôte du serveur IMAP de la boîte, par exemple imap.gmail.com.",
+          "imap_port": "Port du serveur IMAP : généralement 993 avec SSL, 143 sans.",
+          "use_ssl": "Se connecter au serveur IMAP en SSL/TLS.",
+          "email": "Adresse e-mail (utilisateur IMAP) de la boîte qui reçoit les alertes Brinno.",
+          "password": "Mot de passe de la boîte. Gmail et Outlook exigent un mot de passe d'application.",
+          "mark_as_read": "Marquer chaque e-mail d'alerte Brinno comme lu une fois ses photos enregistrées.",
+          "delete_after_download": "Supprimer chaque e-mail d'alerte Brinno une fois ses photos enregistrées."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Mot de passe de la boîte aux lettres",
+        "description": "Le serveur IMAP a refusé le mot de passe de {email}.",
+        "data": {
+          "password": "Mot de passe"
+        },
+        "data_description": {
+          "password": "Nouveau mot de passe (ou mot de passe d'application) de la boîte."
         }
       }
     },
     "error": {
-      "name_exists": "Le nom de la boîte aux lettres existe déjà"
+      "name_exists": "Ce nom de boîte aux lettres existe déjà",
+      "invalid_auth": "Le serveur IMAP a refusé l'e-mail ou le mot de passe",
+      "cannot_connect": "Impossible de se connecter au serveur IMAP",
+      "invalid_folder": "Ce dossier n'existe pas dans la boîte aux lettres",
+      "unknown": "Erreur inattendue"
+    },
+    "abort": {
+      "reauth_successful": "Mot de passe mis à jour",
+      "already_configured": "Cette boîte aux lettres est déjà configurée"
     }
   },
-  "title": "Notifications de courrier Brinno"
+  "options": {
+    "step": {
+      "init": {
+        "title": "Options Brinno",
+        "description": "Filtres des e-mails d'alerte et, en option, votre compte de l'application Brinno DUO : il ajoute la vue en direct, un bouton pour prendre des photos, ainsi que la batterie, le firmware et la connexion de la caméra.",
+        "data": {
+          "imap_folder": "Dossier IMAP",
+          "sender_filter": "Filtre d'expéditeur",
+          "subject_filter": "Filtre d'objet",
+          "visitor_timeout": "Durée d'activation du capteur de visiteur",
+          "cloud_email": "E-mail de l'application Brinno DUO (facultatif)",
+          "cloud_password": "Mot de passe de l'application Brinno DUO",
+          "live_max_seconds": "Durée maximale de la vue en direct par session"
+        },
+        "data_description": {
+          "sender_filter": "Uniquement les e-mails dont l'expéditeur contient ce texte. Laissez vide pour accepter tout expéditeur.",
+          "subject_filter": "Uniquement les e-mails dont l'objet contient ce texte. Laissez vide pour accepter tout objet.",
+          "visitor_timeout": "Durée pendant laquelle le capteur de visiteur reste activé après une nouvelle visite.",
+          "cloud_email": "Compte utilisé pour se connecter à l'application Brinno DUO. Laissez vide pour désactiver les entités d'état de la caméra.",
+          "live_max_seconds": "La caméra fonctionne sur piles : la vue en direct s'arrête après ce délai (rouvrez-la pour continuer).",
+          "imap_folder": "Dossier qui reçoit les alertes Brinno. Changez-le si une règle de messagerie les sort de la boîte de réception.",
+          "cloud_password": "Mot de passe du compte de l'application Brinno DUO."
+        }
+      }
+    },
+    "error": {
+      "cloud_incomplete": "Saisissez l'e-mail et le mot de passe Brinno DUO, ou laissez les deux vides",
+      "cloud_invalid_auth": "Le compte Brinno DUO a refusé l'e-mail ou le mot de passe",
+      "cloud_cannot_connect": "Impossible de joindre le cloud Brinno DUO",
+      "invalid_auth": "Le serveur IMAP a refusé l'e-mail ou le mot de passe",
+      "cannot_connect": "Impossible de se connecter au serveur IMAP",
+      "invalid_folder": "Ce dossier n'existe pas dans la boîte aux lettres",
+      "unknown": "Erreur inattendue"
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "visitor": {
+        "name": "Visiteur"
+      },
+      "connected": {
+        "name": "Connectée"
+      }
+    },
+    "event": {
+      "visit": {
+        "name": "Visite",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "ring": "Visite"
+            }
+          }
+        }
+      }
+    },
+    "sensor": {
+      "last_visit": {
+        "name": "Dernière visite"
+      },
+      "last_check": {
+        "name": "Dernière vérification de la boîte"
+      },
+      "last_contact": {
+        "name": "Dernier contact"
+      },
+      "firmware": {
+        "name": "Firmware"
+      }
+    },
+    "camera": {
+      "live": {
+        "name": "En direct"
+      }
+    },
+    "button": {
+      "take_pictures": {
+        "name": "Prendre des photos"
+      }
+    }
+  },
+  "exceptions": {
+    "unknown_mailbox": {
+      "message": "Aucune boîte aux lettres Brinno chargée nommée {mailbox_name}"
+    }
+  },
+  "services": {
+    "check_mail": {
+      "name": "Vérifier les e-mails",
+      "description": "Vérifie maintenant la boîte aux lettres pour de nouveaux e-mails d'alerte Brinno DUO, ou télécharge à nouveau un message.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Entrée de configuration",
+          "description": "Boîte Brinno à vérifier. Utilisez ceci ou le nom de la boîte."
+        },
+        "mailbox_name": {
+          "name": "Nom de la boîte aux lettres",
+          "description": "Nom de la boîte configurée. Utilisez ceci ou l'entrée de configuration."
+        },
+        "mail_uuid": {
+          "name": "UID du message",
+          "description": "UID IMAP d'un message à télécharger à nouveau (facultatif)."
+        }
+      }
+    }
+  },
+  "title": "Brinno Mail Notifications"
 }

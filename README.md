@@ -16,6 +16,16 @@ the battery, firmware and connection status of the camera.
 > a WebSocket session identified by the camera MAC and the account's
 > notification e-mail, over which the camera sends JPEG frames.
 
+## Prerequisites
+
+- A Brinno DUO (SHC1000W) set up in the Brinno DUO app, with a
+  **Notification email** configured in the app (that is where the visit
+  pictures are sent).
+- IMAP access to that mailbox: server, port, user and password. Gmail and
+  Outlook need IMAP enabled and an *app password*.
+- Optional: the e-mail and password of your Brinno DUO app account, for the
+  live view and camera status.
+
 ## Installation
 
 1. In HACS, add this repository as a custom repository (category: Integration)
@@ -26,6 +36,10 @@ the battery, firmware and connection status of the camera.
 
 ## Configuration
 
+The integration is translated into English, Spanish, Catalan, German, French,
+Dutch, Italian, Polish, Russian, Ukrainian, Brazilian Portuguese, Swedish,
+Danish, Czech and Simplified Chinese.
+
 Setup asks for the mailbox that receives the Brinno alerts (the "Notification
 email" set in the Brinno DUO app): name, IMAP server, port, SSL, e-mail,
 password, and whether to mark the e-mails as read or delete them. The
@@ -35,14 +49,18 @@ connection is tested before the entry is created.
 
 | Option | Default | |
 |---|---|---|
-| Mailbox check interval | 30 s | |
 | IMAP folder | `INBOX` | Use it if a mail rule moves the alerts to a folder |
 | Sender filter | `noreplies@cameras.brinno.info` | Empty = any sender |
 | Subject filter | `Your Brinno Duo door camera noticed some activity` | Empty = any subject |
 | Visitor sensor on time | 60 s | |
 | Brinno DUO app e-mail / password | empty | Optional: enables the camera status entities |
-| Brinno cloud update interval | 300 s | |
 | Maximum live view per session | 120 s | The camera runs on batteries |
+
+The mailbox is checked every 30 seconds and the Brinno cloud every 5 minutes.
+To check the mailbox at other moments, call the `check_mail` action from an
+automation (or `homeassistant.update_entity` on any of its entities).
+
+Adding the same mailbox (IMAP account) twice is refused.
 
 ## Entities
 
@@ -83,10 +101,23 @@ Files are stored in `config/brinno/<mailbox>/` (GIF and MP4 per visit, the
 pictures in `images/`). All visits can be browsed and played from
 **Media → Brinno**.
 
-## Service
+## Actions
 
-`brinno_mail_notifications.check_mail` checks the mailbox now
-(`mailbox_name`), or downloads one message again (`mail_uuid`, the IMAP UID).
+`brinno_mail_notifications.check_mail` checks a mailbox for new alerts now.
+
+| Field | Required | Description |
+|---|---|---|
+| `config_entry_id` | one of the two | The Brinno mailbox (config entry) to check |
+| `mailbox_name` | one of the two | Name of the mailbox, as entered during setup |
+| `mail_uuid` | no | IMAP UID of one message to download again |
+
+```yaml
+action: brinno_mail_notifications.check_mail
+data:
+  mailbox_name: Mirilla
+```
+
+It fails with an error if the mailbox does not exist or is not loaded.
 
 ## Example: send the visit to your phone
 
@@ -104,6 +135,23 @@ automation:
           data:
             image: "/api/camera_proxy/camera.mirilla"
 ```
+
+## Removal
+
+1. **Settings → Devices & services → Brinno Mail Notifications**, open the
+   mailbox, then **⋮ → Delete**.
+2. Optional: delete the saved pictures and videos in `config/brinno/<mailbox>/`.
+3. If installed with HACS, remove the integration in HACS and restart Home
+   Assistant.
+
+Nothing changes in your Brinno account or the camera: the alert e-mails keep
+arriving, so remove the Notification email in the Brinno DUO app if you no
+longer want them.
+
+## Upgrading from 2.0
+
+The mailbox and cloud update intervals are no longer options (they are fixed
+at 30 s and 5 min); any value saved before is dropped when upgrading.
 
 ## Upgrading from 1.x
 

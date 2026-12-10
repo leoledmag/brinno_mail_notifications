@@ -1,0 +1,158 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Konfigurera Brinno Mail Notifications",
+        "description": "Brevlåda som tar emot larm-e-posten från Brinno DUO (den \"Notification email\" som är inställd i Brinno DUO-appen).",
+        "data": {
+          "mailbox_name": "Brevlådans namn",
+          "imap_server": "IMAP-server",
+          "imap_port": "IMAP-port",
+          "use_ssl": "Använd SSL",
+          "email": "E-post",
+          "password": "Lösenord",
+          "mark_as_read": "Markera e-post som läst",
+          "delete_after_download": "Radera e-post efter nedladdning"
+        },
+        "data_description": {
+          "mailbox_name": "Namn på brevlådan i Home Assistant. Det är också mappnamnet under config/brinno.",
+          "imap_server": "Värdnamn för brevlådans IMAP-server, till exempel imap.gmail.com.",
+          "imap_port": "IMAP-serverns port: oftast 993 med SSL, 143 utan.",
+          "use_ssl": "Anslut till IMAP-servern via SSL/TLS.",
+          "email": "E-postadress (IMAP-användare) för brevlådan som tar emot Brinno-larmen.",
+          "password": "Brevlådans lösenord. Gmail och Outlook kräver ett applösenord.",
+          "mark_as_read": "Markera varje Brinno-larmmejl som läst när bilderna har sparats.",
+          "delete_after_download": "Radera varje Brinno-larmmejl när bilderna har sparats."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Brevlådans lösenord",
+        "description": "IMAP-servern avvisade lösenordet för {email}.",
+        "data": {
+          "password": "Lösenord"
+        },
+        "data_description": {
+          "password": "Nytt lösenord (eller applösenord) för brevlådan."
+        }
+      }
+    },
+    "error": {
+      "name_exists": "Det finns redan en brevlåda med det namnet",
+      "invalid_auth": "IMAP-servern avvisade e-postadressen eller lösenordet",
+      "cannot_connect": "Kan inte ansluta till IMAP-servern",
+      "invalid_folder": "Mappen finns inte i brevlådan",
+      "unknown": "Oväntat fel"
+    },
+    "abort": {
+      "reauth_successful": "Lösenordet har uppdaterats",
+      "already_configured": "Den här brevlådan är redan konfigurerad"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Brinno-alternativ",
+        "description": "Filter för larm-e-posten och, valfritt, ditt Brinno DUO-appkonto: det lägger till livevyn, en knapp för att ta bilder samt kamerans batteri, firmware och anslutning.",
+        "data": {
+          "imap_folder": "IMAP-mapp",
+          "sender_filter": "Avsändarfilter",
+          "subject_filter": "Ämnesfilter",
+          "visitor_timeout": "Påslagstid för besökarsensorn",
+          "cloud_email": "E-post för Brinno DUO-appen (valfritt)",
+          "cloud_password": "Lösenord för Brinno DUO-appen",
+          "live_max_seconds": "Maximal livevy per session"
+        },
+        "data_description": {
+          "sender_filter": "Endast e-post vars avsändare innehåller den här texten. Lämna tomt för att acceptera alla avsändare.",
+          "subject_filter": "Endast e-post vars ämne innehåller den här texten. Lämna tomt för att acceptera alla ämnen.",
+          "visitor_timeout": "Hur länge besökarsensorn förblir på efter ett nytt besök.",
+          "cloud_email": "Kontot du loggar in i Brinno DUO-appen med. Lämna tomt för att inaktivera kamerans statusentiteter.",
+          "live_max_seconds": "Kameran drivs med batterier: livevyn stoppas efter den här tiden (öppna den igen för att fortsätta).",
+          "imap_folder": "Mapp där Brinno-larmen hamnar. Ändra den om en e-postregel flyttar dem från inkorgen.",
+          "cloud_password": "Lösenord för Brinno DUO-appkontot."
+        }
+      }
+    },
+    "error": {
+      "cloud_incomplete": "Ange både e-postadress och lösenord för Brinno DUO, eller lämna båda tomma",
+      "cloud_invalid_auth": "Brinno DUO-kontot avvisade e-postadressen eller lösenordet",
+      "cloud_cannot_connect": "Kan inte nå Brinno DUO-molnet",
+      "invalid_auth": "IMAP-servern avvisade e-postadressen eller lösenordet",
+      "cannot_connect": "Kan inte ansluta till IMAP-servern",
+      "invalid_folder": "Mappen finns inte i brevlådan",
+      "unknown": "Oväntat fel"
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "visitor": {
+        "name": "Besökare"
+      },
+      "connected": {
+        "name": "Ansluten"
+      }
+    },
+    "event": {
+      "visit": {
+        "name": "Besök",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "ring": "Besök"
+            }
+          }
+        }
+      }
+    },
+    "sensor": {
+      "last_visit": {
+        "name": "Senaste besök"
+      },
+      "last_check": {
+        "name": "Senaste kontroll av brevlådan"
+      },
+      "last_contact": {
+        "name": "Senaste kontakt"
+      },
+      "firmware": {
+        "name": "Firmware"
+      }
+    },
+    "camera": {
+      "live": {
+        "name": "Live"
+      }
+    },
+    "button": {
+      "take_pictures": {
+        "name": "Ta bilder"
+      }
+    }
+  },
+  "exceptions": {
+    "unknown_mailbox": {
+      "message": "Ingen inläst Brinno-brevlåda med namnet {mailbox_name}"
+    }
+  },
+  "services": {
+    "check_mail": {
+      "name": "Kontrollera e-post",
+      "description": "Kontrollera brevlådan efter nya larmmejl från Brinno DUO nu, eller ladda ned ett meddelande igen.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Konfigurationspost",
+          "description": "Brinno-brevlåda som ska kontrolleras. Använd detta eller brevlådans namn."
+        },
+        "mailbox_name": {
+          "name": "Brevlådans namn",
+          "description": "Namnet på den konfigurerade brevlådan. Använd detta eller konfigurationsposten."
+        },
+        "mail_uuid": {
+          "name": "Meddelandets UID",
+          "description": "IMAP-UID för ett meddelande som ska laddas ned igen (valfritt)."
+        }
+      }
+    }
+  },
+  "title": "Brinno Mail Notifications"
+}

@@ -23,23 +23,21 @@ CONF_MARK_AS_READ: Final = "mark_as_read"
 CONF_DELETE_AFTER_DOWNLOAD: Final = "delete_after_download"
 
 # --- Options (new in v2) -------------------------------------------------
-CONF_SCAN_INTERVAL: Final = "scan_interval"
 CONF_IMAP_FOLDER: Final = "imap_folder"
 CONF_SENDER_FILTER: Final = "sender_filter"
 CONF_SUBJECT_FILTER: Final = "subject_filter"
 CONF_VISITOR_TIMEOUT: Final = "visitor_timeout"
 CONF_CLOUD_EMAIL: Final = "cloud_email"
 CONF_CLOUD_PASSWORD: Final = "cloud_password"
-CONF_CLOUD_SCAN_INTERVAL: Final = "cloud_scan_interval"
 CONF_LIVE_MAX_SECONDS: Final = "live_max_seconds"
 
-DEFAULT_SCAN_INTERVAL: Final = 30  # seconds
+MAIL_SCAN_INTERVAL: Final = 30  # seconds; e-mails are the only visit source
 DEFAULT_IMAP_FOLDER: Final = "INBOX"
 # Sender and subject of the alert e-mails sent by the Brinno cloud.
 DEFAULT_SENDER_FILTER: Final = "noreplies@cameras.brinno.info"
 DEFAULT_SUBJECT_FILTER: Final = "Your Brinno Duo door camera noticed some activity"
 DEFAULT_VISITOR_TIMEOUT: Final = 60  # seconds
-DEFAULT_CLOUD_SCAN_INTERVAL: Final = 300  # seconds
+CLOUD_SCAN_INTERVAL: Final = 300  # seconds; battery and status change slowly
 DEFAULT_LIVE_MAX_SECONDS: Final = 120  # seconds of live view per session
 
 # --- Brinno DUO cloud (public client config of the official app) ---------
