@@ -1,0 +1,158 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Configurar o Brinno Mail Notifications",
+        "description": "Caixa de correio que recebe os e-mails de alerta do Brinno DUO (o \"Notification email\" definido no app Brinno DUO).",
+        "data": {
+          "mailbox_name": "Nome da caixa de correio",
+          "imap_server": "Servidor IMAP",
+          "imap_port": "Porta IMAP",
+          "use_ssl": "Usar SSL",
+          "email": "E-mail",
+          "password": "Senha",
+          "mark_as_read": "Marcar e-mails como lidos",
+          "delete_after_download": "Excluir e-mails após o download"
+        },
+        "data_description": {
+          "mailbox_name": "Nome desta caixa de correio no Home Assistant. Também é o nome da pasta em config/brinno.",
+          "imap_server": "Nome do host do servidor IMAP da caixa, por exemplo imap.gmail.com.",
+          "imap_port": "Porta do servidor IMAP: geralmente 993 com SSL e 143 sem.",
+          "use_ssl": "Conectar ao servidor IMAP via SSL/TLS.",
+          "email": "Endereço de e-mail (usuário IMAP) da caixa que recebe os alertas da Brinno.",
+          "password": "Senha da caixa. Gmail e Outlook exigem uma senha de app.",
+          "mark_as_read": "Marcar cada e-mail de alerta da Brinno como lido depois de salvar as fotos.",
+          "delete_after_download": "Excluir cada e-mail de alerta da Brinno depois de salvar as fotos."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Senha da caixa de correio",
+        "description": "O servidor IMAP recusou a senha de {email}.",
+        "data": {
+          "password": "Senha"
+        },
+        "data_description": {
+          "password": "Nova senha (ou senha de app) da caixa de correio."
+        }
+      }
+    },
+    "error": {
+      "name_exists": "Já existe uma caixa de correio com esse nome",
+      "invalid_auth": "O servidor IMAP recusou o e-mail ou a senha",
+      "cannot_connect": "Não foi possível conectar ao servidor IMAP",
+      "invalid_folder": "Essa pasta não existe na caixa de correio",
+      "unknown": "Erro inesperado"
+    },
+    "abort": {
+      "reauth_successful": "Senha atualizada",
+      "already_configured": "Esta caixa de correio já está configurada"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Opções da Brinno",
+        "description": "Filtros dos e-mails de alerta e, opcionalmente, sua conta do app Brinno DUO: ela adiciona a visualização ao vivo, um botão para tirar fotos e a bateria, o firmware e a conexão da câmera.",
+        "data": {
+          "imap_folder": "Pasta IMAP",
+          "sender_filter": "Filtro de remetente",
+          "subject_filter": "Filtro de assunto",
+          "visitor_timeout": "Tempo ligado do sensor de visitante",
+          "cloud_email": "E-mail do app Brinno DUO (opcional)",
+          "cloud_password": "Senha do app Brinno DUO",
+          "live_max_seconds": "Tempo máximo de visualização ao vivo por sessão"
+        },
+        "data_description": {
+          "sender_filter": "Apenas e-mails cujo remetente contenha este texto. Deixe vazio para aceitar qualquer remetente.",
+          "subject_filter": "Apenas e-mails cujo assunto contenha este texto. Deixe vazio para aceitar qualquer assunto.",
+          "visitor_timeout": "Por quanto tempo o sensor de visitante fica ligado após uma nova visita.",
+          "cloud_email": "Conta usada para entrar no app Brinno DUO. Deixe vazio para desativar as entidades de status da câmera.",
+          "live_max_seconds": "A câmera funciona com pilhas: a visualização ao vivo para após esse tempo (abra-a novamente para continuar).",
+          "imap_folder": "Pasta onde chegam os alertas da Brinno. Altere-a se uma regra de e-mail os mover para fora da caixa de entrada.",
+          "cloud_password": "Senha da conta do app Brinno DUO."
+        }
+      }
+    },
+    "error": {
+      "cloud_incomplete": "Informe o e-mail e a senha do Brinno DUO, ou deixe ambos vazios",
+      "cloud_invalid_auth": "A conta Brinno DUO recusou o e-mail ou a senha",
+      "cloud_cannot_connect": "Não foi possível acessar a nuvem Brinno DUO",
+      "invalid_auth": "O servidor IMAP recusou o e-mail ou a senha",
+      "cannot_connect": "Não foi possível conectar ao servidor IMAP",
+      "invalid_folder": "Essa pasta não existe na caixa de correio",
+      "unknown": "Erro inesperado"
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "visitor": {
+        "name": "Visitante"
+      },
+      "connected": {
+        "name": "Conectada"
+      }
+    },
+    "event": {
+      "visit": {
+        "name": "Visita",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "ring": "Visita"
+            }
+          }
+        }
+      }
+    },
+    "sensor": {
+      "last_visit": {
+        "name": "Última visita"
+      },
+      "last_check": {
+        "name": "Última verificação da caixa"
+      },
+      "last_contact": {
+        "name": "Último contato"
+      },
+      "firmware": {
+        "name": "Firmware"
+      }
+    },
+    "camera": {
+      "live": {
+        "name": "Ao vivo"
+      }
+    },
+    "button": {
+      "take_pictures": {
+        "name": "Tirar fotos"
+      }
+    }
+  },
+  "exceptions": {
+    "unknown_mailbox": {
+      "message": "Nenhuma caixa de correio Brinno carregada com o nome {mailbox_name}"
+    }
+  },
+  "services": {
+    "check_mail": {
+      "name": "Verificar e-mail",
+      "description": "Verifica agora se há novos e-mails de alerta do Brinno DUO na caixa, ou baixa uma mensagem novamente.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Entrada de configuração",
+          "description": "Caixa da Brinno a verificar. Use isto ou o nome da caixa."
+        },
+        "mailbox_name": {
+          "name": "Nome da caixa de correio",
+          "description": "Nome da caixa configurada. Use isto ou a entrada de configuração."
+        },
+        "mail_uuid": {
+          "name": "UID da mensagem",
+          "description": "UID IMAP de uma mensagem para baixar novamente (opcional)."
+        }
+      }
+    }
+  },
+  "title": "Brinno Mail Notifications"
+}

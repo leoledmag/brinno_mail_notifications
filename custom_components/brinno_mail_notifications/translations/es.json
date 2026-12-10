@@ -52,7 +52,7 @@
     "step": {
       "init": {
         "title": "Opciones de Brinno",
-        "description": "Consulta del buzón y, opcionalmente, tu cuenta de la app Brinno DUO: añade la vista en directo, un botón para hacer fotos y la batería, el firmware y la conexión de la cámara.",
+        "description": "Filtros de los correos de alerta y, opcionalmente, tu cuenta de la app Brinno DUO: añade la vista en directo, un botón para hacer fotos y la batería, el firmware y la conexión de la cámara.",
         "data": {
           "imap_folder": "Carpeta IMAP",
           "sender_filter": "Filtro de remitente",

@@ -1,0 +1,158 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Konfiguracja Brinno Mail Notifications",
+        "description": "Skrzynka pocztowa, która odbiera e-maile z alertami Brinno DUO („Notification email” ustawiony w aplikacji Brinno DUO).",
+        "data": {
+          "mailbox_name": "Nazwa skrzynki",
+          "imap_server": "Serwer IMAP",
+          "imap_port": "Port IMAP",
+          "use_ssl": "Użyj SSL",
+          "email": "E-mail",
+          "password": "Hasło",
+          "mark_as_read": "Oznaczaj e-maile jako przeczytane",
+          "delete_after_download": "Usuwaj e-maile po pobraniu"
+        },
+        "data_description": {
+          "mailbox_name": "Nazwa tej skrzynki w Home Assistant. To także nazwa folderu w config/brinno.",
+          "imap_server": "Nazwa hosta serwera IMAP skrzynki, na przykład imap.gmail.com.",
+          "imap_port": "Port serwera IMAP: zwykle 993 z SSL, 143 bez.",
+          "use_ssl": "Łącz się z serwerem IMAP przez SSL/TLS.",
+          "email": "Adres e-mail (użytkownik IMAP) skrzynki, która odbiera alerty Brinno.",
+          "password": "Hasło skrzynki. Gmail i Outlook wymagają hasła aplikacji.",
+          "mark_as_read": "Oznaczaj każdy e-mail z alertem Brinno jako przeczytany po zapisaniu zdjęć.",
+          "delete_after_download": "Usuwaj każdy e-mail z alertem Brinno po zapisaniu zdjęć."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Hasło skrzynki",
+        "description": "Serwer IMAP odrzucił hasło dla {email}.",
+        "data": {
+          "password": "Hasło"
+        },
+        "data_description": {
+          "password": "Nowe hasło (lub hasło aplikacji) skrzynki."
+        }
+      }
+    },
+    "error": {
+      "name_exists": "Skrzynka o tej nazwie już istnieje",
+      "invalid_auth": "Serwer IMAP odrzucił adres e-mail lub hasło",
+      "cannot_connect": "Nie można połączyć się z serwerem IMAP",
+      "invalid_folder": "Ten folder nie istnieje w skrzynce",
+      "unknown": "Nieoczekiwany błąd"
+    },
+    "abort": {
+      "reauth_successful": "Hasło zaktualizowane",
+      "already_configured": "Ta skrzynka jest już skonfigurowana"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Opcje Brinno",
+        "description": "Filtry e-maili z alertami i opcjonalnie konto aplikacji Brinno DUO: dodaje podgląd na żywo, przycisk do robienia zdjęć oraz baterię, firmware i połączenie kamery.",
+        "data": {
+          "imap_folder": "Folder IMAP",
+          "sender_filter": "Filtr nadawcy",
+          "subject_filter": "Filtr tematu",
+          "visitor_timeout": "Czas włączenia czujnika gościa",
+          "cloud_email": "E-mail aplikacji Brinno DUO (opcjonalnie)",
+          "cloud_password": "Hasło aplikacji Brinno DUO",
+          "live_max_seconds": "Maksymalny podgląd na żywo na sesję"
+        },
+        "data_description": {
+          "sender_filter": "Tylko e-maile, których nadawca zawiera ten tekst. Pozostaw puste, aby akceptować każdego nadawcę.",
+          "subject_filter": "Tylko e-maile, których temat zawiera ten tekst. Pozostaw puste, aby akceptować każdy temat.",
+          "visitor_timeout": "Jak długo czujnik gościa pozostaje włączony po nowej wizycie.",
+          "cloud_email": "Konto, którym logujesz się do aplikacji Brinno DUO. Pozostaw puste, aby wyłączyć encje stanu kamery.",
+          "live_max_seconds": "Kamera działa na bateriach: podgląd na żywo kończy się po tym czasie (otwórz go ponownie, aby kontynuować).",
+          "imap_folder": "Folder, do którego trafiają alerty Brinno. Zmień go, jeśli reguła poczty przenosi je poza skrzynkę odbiorczą.",
+          "cloud_password": "Hasło konta aplikacji Brinno DUO."
+        }
+      }
+    },
+    "error": {
+      "cloud_incomplete": "Podaj zarówno e-mail, jak i hasło Brinno DUO, albo pozostaw oba puste",
+      "cloud_invalid_auth": "Konto Brinno DUO odrzuciło adres e-mail lub hasło",
+      "cloud_cannot_connect": "Nie można połączyć się z chmurą Brinno DUO",
+      "invalid_auth": "Serwer IMAP odrzucił adres e-mail lub hasło",
+      "cannot_connect": "Nie można połączyć się z serwerem IMAP",
+      "invalid_folder": "Ten folder nie istnieje w skrzynce",
+      "unknown": "Nieoczekiwany błąd"
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "visitor": {
+        "name": "Gość"
+      },
+      "connected": {
+        "name": "Połączona"
+      }
+    },
+    "event": {
+      "visit": {
+        "name": "Wizyta",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "ring": "Wizyta"
+            }
+          }
+        }
+      }
+    },
+    "sensor": {
+      "last_visit": {
+        "name": "Ostatnia wizyta"
+      },
+      "last_check": {
+        "name": "Ostatnie sprawdzenie skrzynki"
+      },
+      "last_contact": {
+        "name": "Ostatni kontakt"
+      },
+      "firmware": {
+        "name": "Firmware"
+      }
+    },
+    "camera": {
+      "live": {
+        "name": "Na żywo"
+      }
+    },
+    "button": {
+      "take_pictures": {
+        "name": "Zrób zdjęcia"
+      }
+    }
+  },
+  "exceptions": {
+    "unknown_mailbox": {
+      "message": "Brak załadowanej skrzynki Brinno o nazwie {mailbox_name}"
+    }
+  },
+  "services": {
+    "check_mail": {
+      "name": "Sprawdź pocztę",
+      "description": "Sprawdź teraz skrzynkę pod kątem nowych e-maili z alertami Brinno DUO lub pobierz ponownie jedną wiadomość.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Wpis konfiguracji",
+          "description": "Skrzynka Brinno do sprawdzenia. Użyj tego pola lub nazwy skrzynki."
+        },
+        "mailbox_name": {
+          "name": "Nazwa skrzynki",
+          "description": "Nazwa skonfigurowanej skrzynki. Użyj tego pola lub wpisu konfiguracji."
+        },
+        "mail_uuid": {
+          "name": "UID wiadomości",
+          "description": "UID IMAP wiadomości do ponownego pobrania (opcjonalnie)."
+        }
+      }
+    }
+  },
+  "title": "Brinno Mail Notifications"
+}

@@ -52,7 +52,7 @@
     "step": {
       "init": {
         "title": "Brinno options",
-        "description": "Mailbox polling and, optionally, your Brinno DUO app account: it adds the live view, a button to take pictures, and the battery, firmware and connection of the camera.",
+        "description": "Filters for the alert e-mails and, optionally, your Brinno DUO app account: it adds the live view, a button to take pictures, and the battery, firmware and connection of the camera.",
         "data": {
           "imap_folder": "IMAP folder",
           "sender_filter": "Sender filter",

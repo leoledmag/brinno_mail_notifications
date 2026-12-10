@@ -1,0 +1,158 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Nastavení Brinno Mail Notifications",
+        "description": "Poštovní schránka, do které chodí e-maily s upozorněními z Brinno DUO („Notification email“ nastavený v aplikaci Brinno DUO).",
+        "data": {
+          "mailbox_name": "Název schránky",
+          "imap_server": "Server IMAP",
+          "imap_port": "Port IMAP",
+          "use_ssl": "Použít SSL",
+          "email": "E-mail",
+          "password": "Heslo",
+          "mark_as_read": "Označovat e-maily jako přečtené",
+          "delete_after_download": "Mazat e-maily po stažení"
+        },
+        "data_description": {
+          "mailbox_name": "Název této schránky v Home Assistant. Je to také název složky v config/brinno.",
+          "imap_server": "Název hostitele serveru IMAP schránky, například imap.gmail.com.",
+          "imap_port": "Port serveru IMAP: obvykle 993 s SSL, 143 bez.",
+          "use_ssl": "Připojovat se k serveru IMAP přes SSL/TLS.",
+          "email": "E-mailová adresa (uživatel IMAP) schránky, do které chodí upozornění Brinno.",
+          "password": "Heslo schránky. Gmail a Outlook vyžadují heslo aplikace.",
+          "mark_as_read": "Označit každý e-mail s upozorněním Brinno jako přečtený po uložení fotek.",
+          "delete_after_download": "Smazat každý e-mail s upozorněním Brinno po uložení fotek."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Heslo schránky",
+        "description": "Server IMAP odmítl heslo pro {email}.",
+        "data": {
+          "password": "Heslo"
+        },
+        "data_description": {
+          "password": "Nové heslo (nebo heslo aplikace) schránky."
+        }
+      }
+    },
+    "error": {
+      "name_exists": "Schránka s tímto názvem již existuje",
+      "invalid_auth": "Server IMAP odmítl e-mail nebo heslo",
+      "cannot_connect": "Nelze se připojit k serveru IMAP",
+      "invalid_folder": "Tato složka ve schránce neexistuje",
+      "unknown": "Neočekávaná chyba"
+    },
+    "abort": {
+      "reauth_successful": "Heslo bylo aktualizováno",
+      "already_configured": "Tato schránka je již nastavena"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Možnosti Brinno",
+        "description": "Filtry e-mailů s upozorněními a volitelně váš účet aplikace Brinno DUO: přidá živý náhled, tlačítko pro pořízení fotek a baterii, firmware a připojení kamery.",
+        "data": {
+          "imap_folder": "Složka IMAP",
+          "sender_filter": "Filtr odesílatele",
+          "subject_filter": "Filtr předmětu",
+          "visitor_timeout": "Doba zapnutí senzoru návštěvníka",
+          "cloud_email": "E-mail aplikace Brinno DUO (volitelné)",
+          "cloud_password": "Heslo aplikace Brinno DUO",
+          "live_max_seconds": "Maximální živý náhled na relaci"
+        },
+        "data_description": {
+          "sender_filter": "Pouze e-maily, jejichž odesílatel obsahuje tento text. Ponechte prázdné pro přijetí libovolného odesílatele.",
+          "subject_filter": "Pouze e-maily, jejichž předmět obsahuje tento text. Ponechte prázdné pro přijetí libovolného předmětu.",
+          "visitor_timeout": "Jak dlouho zůstane senzor návštěvníka zapnutý po nové návštěvě.",
+          "cloud_email": "Účet, kterým se přihlašujete do aplikace Brinno DUO. Ponechte prázdné pro vypnutí entit stavu kamery.",
+          "live_max_seconds": "Kamera běží na baterie: živý náhled se po této době zastaví (pro pokračování ho otevřete znovu).",
+          "imap_folder": "Složka, do které chodí upozornění Brinno. Změňte ji, pokud je pravidlo pošty přesouvá mimo doručenou poštu.",
+          "cloud_password": "Heslo účtu aplikace Brinno DUO."
+        }
+      }
+    },
+    "error": {
+      "cloud_incomplete": "Zadejte e-mail i heslo Brinno DUO, nebo nechte obojí prázdné",
+      "cloud_invalid_auth": "Účet Brinno DUO odmítl e-mail nebo heslo",
+      "cloud_cannot_connect": "Nelze se spojit s cloudem Brinno DUO",
+      "invalid_auth": "Server IMAP odmítl e-mail nebo heslo",
+      "cannot_connect": "Nelze se připojit k serveru IMAP",
+      "invalid_folder": "Tato složka ve schránce neexistuje",
+      "unknown": "Neočekávaná chyba"
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "visitor": {
+        "name": "Návštěvník"
+      },
+      "connected": {
+        "name": "Připojeno"
+      }
+    },
+    "event": {
+      "visit": {
+        "name": "Návštěva",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "ring": "Návštěva"
+            }
+          }
+        }
+      }
+    },
+    "sensor": {
+      "last_visit": {
+        "name": "Poslední návštěva"
+      },
+      "last_check": {
+        "name": "Poslední kontrola schránky"
+      },
+      "last_contact": {
+        "name": "Poslední kontakt"
+      },
+      "firmware": {
+        "name": "Firmware"
+      }
+    },
+    "camera": {
+      "live": {
+        "name": "Živě"
+      }
+    },
+    "button": {
+      "take_pictures": {
+        "name": "Pořídit fotky"
+      }
+    }
+  },
+  "exceptions": {
+    "unknown_mailbox": {
+      "message": "Žádná načtená schránka Brinno s názvem {mailbox_name}"
+    }
+  },
+  "services": {
+    "check_mail": {
+      "name": "Zkontrolovat poštu",
+      "description": "Zkontroluje nyní schránku, zda nepřišly nové e-maily s upozorněním Brinno DUO, nebo znovu stáhne jednu zprávu.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Položka konfigurace",
+          "description": "Schránka Brinno, která se má zkontrolovat. Použijte toto nebo název schránky."
+        },
+        "mailbox_name": {
+          "name": "Název schránky",
+          "description": "Název nastavené schránky. Použijte toto nebo položku konfigurace."
+        },
+        "mail_uuid": {
+          "name": "UID zprávy",
+          "description": "IMAP UID zprávy, která se má znovu stáhnout (volitelné)."
+        }
+      }
+    }
+  },
+  "title": "Brinno Mail Notifications"
+}

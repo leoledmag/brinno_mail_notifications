@@ -36,6 +36,10 @@ the battery, firmware and connection status of the camera.
 
 ## Configuration
 
+The integration is translated into English, Spanish, Catalan, German, French,
+Dutch, Italian, Polish, Russian, Ukrainian, Brazilian Portuguese, Swedish,
+Danish, Czech and Simplified Chinese.
+
 Setup asks for the mailbox that receives the Brinno alerts (the "Notification
 email" set in the Brinno DUO app): name, IMAP server, port, SSL, e-mail,
 password, and whether to mark the e-mails as read or delete them. The

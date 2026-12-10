@@ -1,0 +1,158 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "设置 Brinno Mail Notifications",
+        "description": "接收 Brinno DUO 提醒邮件的邮箱（即在 Brinno DUO 应用中设置的“Notification email”）。",
+        "data": {
+          "mailbox_name": "邮箱名称",
+          "imap_server": "IMAP 服务器",
+          "imap_port": "IMAP 端口",
+          "use_ssl": "使用 SSL",
+          "email": "电子邮箱",
+          "password": "密码",
+          "mark_as_read": "将邮件标记为已读",
+          "delete_after_download": "下载后删除邮件"
+        },
+        "data_description": {
+          "mailbox_name": "此邮箱在 Home Assistant 中的名称，也是 config/brinno 下的文件夹名称。",
+          "imap_server": "邮箱 IMAP 服务器的主机名，例如 imap.gmail.com。",
+          "imap_port": "IMAP 服务器端口：使用 SSL 时通常为 993，不使用时为 143。",
+          "use_ssl": "通过 SSL/TLS 连接 IMAP 服务器。",
+          "email": "接收 Brinno 提醒的邮箱地址（IMAP 用户名）。",
+          "password": "邮箱密码。Gmail 和 Outlook 需要使用应用专用密码。",
+          "mark_as_read": "保存照片后将每封 Brinno 提醒邮件标记为已读。",
+          "delete_after_download": "保存照片后删除每封 Brinno 提醒邮件。"
+        }
+      },
+      "reauth_confirm": {
+        "title": "邮箱密码",
+        "description": "IMAP 服务器拒绝了 {email} 的密码。",
+        "data": {
+          "password": "密码"
+        },
+        "data_description": {
+          "password": "邮箱的新密码（或应用专用密码）。"
+        }
+      }
+    },
+    "error": {
+      "name_exists": "邮箱名称已存在",
+      "invalid_auth": "IMAP 服务器拒绝了邮箱地址或密码",
+      "cannot_connect": "无法连接到 IMAP 服务器",
+      "invalid_folder": "邮箱中不存在该文件夹",
+      "unknown": "意外错误"
+    },
+    "abort": {
+      "reauth_successful": "密码已更新",
+      "already_configured": "此邮箱已配置"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Brinno 选项",
+        "description": "提醒邮件的过滤条件，以及可选的 Brinno DUO 应用账号：它会添加实时画面、拍照按钮，以及摄像头的电量、固件和连接状态。",
+        "data": {
+          "imap_folder": "IMAP 文件夹",
+          "sender_filter": "发件人过滤",
+          "subject_filter": "主题过滤",
+          "visitor_timeout": "访客传感器开启时长",
+          "cloud_email": "Brinno DUO 应用邮箱（可选）",
+          "cloud_password": "Brinno DUO 应用密码",
+          "live_max_seconds": "每次实时画面的最长时间"
+        },
+        "data_description": {
+          "sender_filter": "仅处理发件人包含此文本的邮件。留空则接受任何发件人。",
+          "subject_filter": "仅处理主题包含此文本的邮件。留空则接受任何主题。",
+          "visitor_timeout": "有新访客后访客传感器保持开启的时长。",
+          "cloud_email": "登录 Brinno DUO 应用所用的账号。留空则不创建摄像头状态实体。",
+          "live_max_seconds": "摄像头使用电池供电：实时画面在此时长后停止（重新打开即可继续）。",
+          "imap_folder": "接收 Brinno 提醒的文件夹。如果邮件规则将其移出收件箱，请修改此项。",
+          "cloud_password": "Brinno DUO 应用账号的密码。"
+        }
+      }
+    },
+    "error": {
+      "cloud_incomplete": "请同时填写 Brinno DUO 的邮箱和密码，或两者都留空",
+      "cloud_invalid_auth": "Brinno DUO 账号拒绝了邮箱地址或密码",
+      "cloud_cannot_connect": "无法访问 Brinno DUO 云端",
+      "invalid_auth": "IMAP 服务器拒绝了邮箱地址或密码",
+      "cannot_connect": "无法连接到 IMAP 服务器",
+      "invalid_folder": "邮箱中不存在该文件夹",
+      "unknown": "意外错误"
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "visitor": {
+        "name": "访客"
+      },
+      "connected": {
+        "name": "已连接"
+      }
+    },
+    "event": {
+      "visit": {
+        "name": "访问",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "ring": "访问"
+            }
+          }
+        }
+      }
+    },
+    "sensor": {
+      "last_visit": {
+        "name": "上次访问"
+      },
+      "last_check": {
+        "name": "上次检查邮箱"
+      },
+      "last_contact": {
+        "name": "上次联系"
+      },
+      "firmware": {
+        "name": "固件"
+      }
+    },
+    "camera": {
+      "live": {
+        "name": "实时"
+      }
+    },
+    "button": {
+      "take_pictures": {
+        "name": "拍照"
+      }
+    }
+  },
+  "exceptions": {
+    "unknown_mailbox": {
+      "message": "没有已加载的名为 {mailbox_name} 的 Brinno 邮箱"
+    }
+  },
+  "services": {
+    "check_mail": {
+      "name": "检查邮件",
+      "description": "立即检查邮箱中是否有新的 Brinno DUO 提醒邮件，或重新下载一封邮件。",
+      "fields": {
+        "config_entry_id": {
+          "name": "配置条目",
+          "description": "要检查的 Brinno 邮箱。填写此项或邮箱名称。"
+        },
+        "mailbox_name": {
+          "name": "邮箱名称",
+          "description": "已配置邮箱的名称。填写此项或配置条目。"
+        },
+        "mail_uuid": {
+          "name": "邮件 UID",
+          "description": "要重新下载的邮件的 IMAP UID（可选）。"
+        }
+      }
+    }
+  },
+  "title": "Brinno Mail Notifications"
+}

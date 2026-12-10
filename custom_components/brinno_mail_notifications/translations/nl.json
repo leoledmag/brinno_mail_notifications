@@ -2,12 +2,13 @@
   "config": {
     "step": {
       "user": {
-        "title": "Brinno Mailmeldingen instellen",
+        "title": "Brinno Mail Notifications instellen",
+        "description": "Mailbox die de meldingsmails van de Brinno DUO ontvangt (de \"Notification email\" die in de Brinno DUO-app is ingesteld).",
         "data": {
-          "mailbox_name": "Postvaknaam",
+          "mailbox_name": "Mailboxnaam",
           "imap_server": "IMAP-server",
           "imap_port": "IMAP-poort",
-          "use_ssl": "Gebruik SSL",
+          "use_ssl": "SSL gebruiken",
           "email": "E-mail",
           "password": "Wachtwoord",
           "mark_as_read": "E-mails als gelezen markeren",
@@ -23,15 +24,135 @@
           "mark_as_read": "Elke Brinno-meldingsmail als gelezen markeren zodra de foto's zijn opgeslagen.",
           "delete_after_download": "Elke Brinno-meldingsmail verwijderen zodra de foto's zijn opgeslagen."
         }
+      },
+      "reauth_confirm": {
+        "title": "Mailboxwachtwoord",
+        "description": "De IMAP-server heeft het wachtwoord voor {email} geweigerd.",
+        "data": {
+          "password": "Wachtwoord"
+        },
+        "data_description": {
+          "password": "Nieuw wachtwoord (of app-wachtwoord) van de mailbox."
+        }
       }
     },
     "error": {
-      "name_exists": "Postvaknaam bestaat al",
+      "name_exists": "Mailboxnaam bestaat al",
+      "invalid_auth": "De IMAP-server heeft het e-mailadres of wachtwoord geweigerd",
+      "cannot_connect": "Kan geen verbinding maken met de IMAP-server",
+      "invalid_folder": "Die map bestaat niet in de mailbox",
       "unknown": "Onverwachte fout"
     },
     "abort": {
+      "reauth_successful": "Wachtwoord bijgewerkt",
       "already_configured": "Deze mailbox is al ingesteld"
     }
   },
-  "title": "Brinno Mailmeldingen"
+  "options": {
+    "step": {
+      "init": {
+        "title": "Brinno-opties",
+        "description": "Filters voor de meldingsmails en, optioneel, je Brinno DUO-appaccount: dat voegt het livebeeld, een knop om foto's te maken en de batterij, firmware en verbinding van de camera toe.",
+        "data": {
+          "imap_folder": "IMAP-map",
+          "sender_filter": "Afzenderfilter",
+          "subject_filter": "Onderwerpfilter",
+          "visitor_timeout": "Aan-tijd van de bezoekerssensor",
+          "cloud_email": "E-mail van de Brinno DUO-app (optioneel)",
+          "cloud_password": "Wachtwoord van de Brinno DUO-app",
+          "live_max_seconds": "Maximaal livebeeld per sessie"
+        },
+        "data_description": {
+          "sender_filter": "Alleen e-mails waarvan de afzender deze tekst bevat. Leeg laten om elke afzender te accepteren.",
+          "subject_filter": "Alleen e-mails waarvan het onderwerp deze tekst bevat. Leeg laten om elk onderwerp te accepteren.",
+          "visitor_timeout": "Hoe lang de bezoekerssensor aan blijft na een nieuw bezoek.",
+          "cloud_email": "Account waarmee je inlogt in de Brinno DUO-app. Leeg laten om de camerastatus-entiteiten uit te schakelen.",
+          "live_max_seconds": "De camera werkt op batterijen: het livebeeld stopt na deze tijd (open het opnieuw om verder te gaan).",
+          "imap_folder": "Map met de Brinno-meldingen. Wijzig dit als een mailregel ze uit het Postvak IN verplaatst.",
+          "cloud_password": "Wachtwoord van het Brinno DUO-appaccount."
+        }
+      }
+    },
+    "error": {
+      "cloud_incomplete": "Vul zowel het e-mailadres als het wachtwoord van Brinno DUO in, of laat beide leeg",
+      "cloud_invalid_auth": "Het Brinno DUO-account heeft het e-mailadres of wachtwoord geweigerd",
+      "cloud_cannot_connect": "Kan de Brinno DUO-cloud niet bereiken",
+      "invalid_auth": "De IMAP-server heeft het e-mailadres of wachtwoord geweigerd",
+      "cannot_connect": "Kan geen verbinding maken met de IMAP-server",
+      "invalid_folder": "Die map bestaat niet in de mailbox",
+      "unknown": "Onverwachte fout"
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "visitor": {
+        "name": "Bezoeker"
+      },
+      "connected": {
+        "name": "Verbonden"
+      }
+    },
+    "event": {
+      "visit": {
+        "name": "Bezoek",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "ring": "Bezoek"
+            }
+          }
+        }
+      }
+    },
+    "sensor": {
+      "last_visit": {
+        "name": "Laatste bezoek"
+      },
+      "last_check": {
+        "name": "Laatste mailboxcontrole"
+      },
+      "last_contact": {
+        "name": "Laatste contact"
+      },
+      "firmware": {
+        "name": "Firmware"
+      }
+    },
+    "camera": {
+      "live": {
+        "name": "Live"
+      }
+    },
+    "button": {
+      "take_pictures": {
+        "name": "Foto's maken"
+      }
+    }
+  },
+  "exceptions": {
+    "unknown_mailbox": {
+      "message": "Geen geladen Brinno-mailbox met de naam {mailbox_name}"
+    }
+  },
+  "services": {
+    "check_mail": {
+      "name": "Mail controleren",
+      "description": "Controleer de mailbox nu op nieuwe Brinno DUO-meldingsmails, of download één bericht opnieuw.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Configuratie-item",
+          "description": "Te controleren Brinno-mailbox. Gebruik dit of de mailboxnaam."
+        },
+        "mailbox_name": {
+          "name": "Mailboxnaam",
+          "description": "Naam van de ingestelde mailbox. Gebruik dit of het configuratie-item."
+        },
+        "mail_uuid": {
+          "name": "Bericht-UID",
+          "description": "IMAP-UID van een bericht om opnieuw te downloaden (optioneel)."
+        }
+      }
+    }
+  },
+  "title": "Brinno Mail Notifications"
 }

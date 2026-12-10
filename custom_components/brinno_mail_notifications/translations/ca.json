@@ -3,12 +3,13 @@
     "step": {
       "user": {
         "title": "Configurar Notificacions de Correu Brinno",
+        "description": "Bústia que rep els correus d'alerta del Brinno DUO (el \"Notification email\" configurat a l'app Brinno DUO).",
         "data": {
           "mailbox_name": "Nom de la bústia",
           "imap_server": "Servidor IMAP",
           "imap_port": "Port IMAP",
           "use_ssl": "Utilitza SSL",
-          "email": "Correu Electrònic",
+          "email": "Correu electrònic",
           "password": "Contrasenya",
           "mark_as_read": "Marcar els correus com a llegits",
           "delete_after_download": "Eliminar correus després de descarregar"
@@ -23,14 +24,134 @@
           "mark_as_read": "Marcar com a llegit cada correu d'alerta de Brinno un cop desades les fotos.",
           "delete_after_download": "Eliminar cada correu d'alerta de Brinno un cop desades les fotos."
         }
+      },
+      "reauth_confirm": {
+        "title": "Contrasenya de la bústia",
+        "description": "El servidor IMAP ha rebutjat la contrasenya de {email}.",
+        "data": {
+          "password": "Contrasenya"
+        },
+        "data_description": {
+          "password": "Nova contrasenya (o contrasenya d'aplicació) de la bústia."
+        }
       }
     },
     "error": {
       "name_exists": "El nom de la bústia ja existeix",
+      "invalid_auth": "El servidor IMAP ha rebutjat el correu o la contrasenya",
+      "cannot_connect": "No es pot connectar amb el servidor IMAP",
+      "invalid_folder": "Aquesta carpeta no existeix a la bústia",
       "unknown": "Error inesperat"
     },
     "abort": {
+      "reauth_successful": "Contrasenya actualitzada",
       "already_configured": "Aquesta bústia ja està configurada"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Opcions de Brinno",
+        "description": "Filtres dels correus d'alerta i, opcionalment, el teu compte de l'app Brinno DUO: afegeix la vista en directe, un botó per fer fotos i la bateria, el firmware i la connexió de la càmera.",
+        "data": {
+          "imap_folder": "Carpeta IMAP",
+          "sender_filter": "Filtre de remitent",
+          "subject_filter": "Filtre d'assumpte",
+          "visitor_timeout": "Temps encès del sensor de visita",
+          "cloud_email": "Correu de l'app Brinno DUO (opcional)",
+          "cloud_password": "Contrasenya de l'app Brinno DUO",
+          "live_max_seconds": "Durada màxima de la vista en directe per sessió"
+        },
+        "data_description": {
+          "sender_filter": "Només correus el remitent dels quals contingui aquest text. Deixa-ho buit per acceptar qualsevol remitent.",
+          "subject_filter": "Només correus l'assumpte dels quals contingui aquest text. Deixa-ho buit per acceptar qualsevol assumpte.",
+          "visitor_timeout": "Quant temps es manté encès el sensor de visita després d'una visita nova.",
+          "cloud_email": "Compte amb què entres a l'app Brinno DUO. Deixa-ho buit per no crear les entitats d'estat de la càmera.",
+          "live_max_seconds": "La càmera funciona amb piles: la vista en directe s'atura després d'aquest temps (torna-la a obrir per continuar).",
+          "imap_folder": "Carpeta on arriben les alertes de Brinno. Canvia-la si una regla de correu les treu de la safata d'entrada.",
+          "cloud_password": "Contrasenya del compte de l'app Brinno DUO."
+        }
+      }
+    },
+    "error": {
+      "cloud_incomplete": "Introdueix el correu i la contrasenya de Brinno DUO, o deixa tots dos buits",
+      "cloud_invalid_auth": "El compte de Brinno DUO ha rebutjat el correu o la contrasenya",
+      "cloud_cannot_connect": "No es pot accedir al núvol de Brinno DUO",
+      "invalid_auth": "El servidor IMAP ha rebutjat el correu o la contrasenya",
+      "cannot_connect": "No es pot connectar amb el servidor IMAP",
+      "invalid_folder": "Aquesta carpeta no existeix a la bústia",
+      "unknown": "Error inesperat"
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "visitor": {
+        "name": "Visitant"
+      },
+      "connected": {
+        "name": "Connectada"
+      }
+    },
+    "event": {
+      "visit": {
+        "name": "Visita",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "ring": "Visita"
+            }
+          }
+        }
+      }
+    },
+    "sensor": {
+      "last_visit": {
+        "name": "Última visita"
+      },
+      "last_check": {
+        "name": "Última comprovació de la bústia"
+      },
+      "last_contact": {
+        "name": "Últim contacte"
+      },
+      "firmware": {
+        "name": "Firmware"
+      }
+    },
+    "camera": {
+      "live": {
+        "name": "En directe"
+      }
+    },
+    "button": {
+      "take_pictures": {
+        "name": "Fer fotos"
+      }
+    }
+  },
+  "exceptions": {
+    "unknown_mailbox": {
+      "message": "No hi ha cap bústia de Brinno carregada anomenada {mailbox_name}"
+    }
+  },
+  "services": {
+    "check_mail": {
+      "name": "Comprovar el correu",
+      "description": "Comprova ara si hi ha correus d'alerta nous del Brinno DUO, o torna a descarregar un missatge.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Entrada de configuració",
+          "description": "Bústia de Brinno que es comprova. Fes servir això o el nom de la bústia."
+        },
+        "mailbox_name": {
+          "name": "Nom de la bústia",
+          "description": "Nom de la bústia configurada. Fes servir això o l'entrada de configuració."
+        },
+        "mail_uuid": {
+          "name": "UID del missatge",
+          "description": "UID IMAP d'un missatge per tornar-lo a descarregar (opcional)."
+        }
+      }
     }
   },
   "title": "Notificacions de Correu Brinno"
