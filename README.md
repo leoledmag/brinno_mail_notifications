@@ -29,8 +29,10 @@ the battery, firmware and connection status of the camera.
 ## Installation
 
 1. In HACS, add this repository as a custom repository (category: Integration)
-   and install **Brinno Mail Notifications**, or copy
-   `custom_components/brinno_mail_notifications` into your `config/custom_components`.
+   and install **Brinno Mail Notifications**. Or, by hand: download
+   `brinno_mail_notifications.zip` from the
+   [latest release](https://github.com/leoledmag/brinno_mail_notifications/releases/latest)
+   and unzip it into `config/custom_components/brinno_mail_notifications/`.
 2. Restart Home Assistant.
 3. **Settings → Devices & services → Add integration → Brinno Mail Notifications**.
 
@@ -153,7 +155,18 @@ longer want them.
 Since 2026.12.0 versions follow Home Assistant's scheme: `YEAR.MONTH.RELEASE`
 (for example `2026.12.0`, then `2026.12.1`, then `2027.1.0`). The release tag
 on GitHub is the version itself, without a leading `v`. Breaking changes are
-listed in the release notes.
+listed in the release notes and in [CHANGELOG.md](CHANGELOG.md).
+
+To publish a version:
+
+1. Set `"version"` in `custom_components/brinno_mail_notifications/manifest.json`.
+2. Add a `## <version>` section to `CHANGELOG.md`; it becomes the release notes.
+3. Merge into `main`, then **Actions → Publicar versión → Run workflow**.
+
+The workflow runs the HACS and hassfest validations and the tests, then
+creates the release with `brinno_mail_notifications.zip` attached. It stops
+without publishing if a check fails, the tag already exists, or the
+changelog section is missing.
 
 ## Upgrading from 2.0 to 2026.12
 

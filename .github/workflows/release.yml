@@ -1,0 +1,130 @@
+name: Publicar versión
+
+# Actions → Publicar versión → Run workflow (on main).
+# Validates the code, then creates the GitHub release named after the version
+# in manifest.json, with the integration as a .zip and the matching
+# CHANGELOG.md section as notes. Before running it: bump "version" in
+# manifest.json and add a "## <version>" section to CHANGELOG.md.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Versión a publicar (vacío = la del manifest.json)"
+        required: false
+        default: ""
+
+permissions: {}
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  DOMAIN: brinno_mail_notifications
+
+jobs:
+  validate-hacs:
+    name: HACS validation
+    runs-on: ubuntu-latest
+    steps:
+      - name: HACS validation
+        uses: hacs/action@main
+        with:
+          category: integration
+
+  validate-hassfest:
+    name: Hassfest validation
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v5
+      - uses: home-assistant/actions/hassfest@master
+
+  tests:
+    name: Tests
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install pytest-homeassistant-custom-component \
+            imapclient imageio imageio-ffmpeg PyTurboJPEG
+      - name: Run tests
+        run: python -m pytest -p no:cacheprovider
+
+  release:
+    name: Create release
+    needs: [validate-hacs, validate-hassfest, tests]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Only from main
+        if: github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::Run this workflow on the main branch (now: ${GITHUB_REF})."
+          exit 1
+
+      - uses: actions/checkout@v5
+
+      - name: Work out the version
+        id: version
+        env:
+          REQUESTED: ${{ inputs.version }}
+        run: |
+          manifest="custom_components/${DOMAIN}/manifest.json"
+          version=$(jq -r .version "$manifest")
+          requested="${REQUESTED#v}"
+          if [ -n "$requested" ] && [ "$requested" != "$version" ]; then
+            echo "::error::manifest.json says ${version}, but ${requested} was requested. Update manifest.json first."
+            exit 1
+          fi
+          if ! echo "$version" | grep -Eq '^20[0-9]{2}\.([1-9]|1[0-2])\.[0-9]+$'; then
+            echo "::error::Version ${version} is not YEAR.MONTH.RELEASE (for example 2026.12.0)."
+            exit 1
+          fi
+          if git ls-remote --exit-code --tags origin "refs/tags/${version}" >/dev/null; then
+            echo "::error::Tag ${version} already exists. Bump the version in manifest.json."
+            exit 1
+          fi
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+
+      - name: Notes from CHANGELOG.md
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          awk -v v="$VERSION" '
+            /^## / { if (found) exit; found = ($2 == v); next }
+            found { print }
+          ' CHANGELOG.md > release-notes.md
+          if ! grep -q '[^[:space:]]' release-notes.md; then
+            echo "::error::CHANGELOG.md has no \"## ${VERSION}\" section (or it is empty)."
+            exit 1
+          fi
+          cat release-notes.md
+
+      - name: Build the .zip
+        run: |
+          cd "custom_components/${DOMAIN}"
+          zip -r -X "${GITHUB_WORKSPACE}/${DOMAIN}.zip" . -x '*__pycache__*' '*.pyc'
+          cd "$GITHUB_WORKSPACE"
+          unzip -l "${DOMAIN}.zip"
+
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          gh release create "$VERSION" "${DOMAIN}.zip" \
+            --title "$VERSION" \
+            --notes-file release-notes.md \
+            --target "$GITHUB_SHA" \
+            --latest
