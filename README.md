@@ -28,8 +28,12 @@ the battery, firmware and connection status of the camera.
 
 ## Installation
 
-1. In HACS, add this repository as a custom repository (category: Integration)
-   and install **Brinno Mail Notifications**. Or, by hand: download
+[![Open your Home Assistant instance and open this repository in HACS.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=leoledmag&repository=brinno_mail_notifications&category=integration)
+
+1. Click the button above to open this repository in HACS in your Home
+   Assistant (HACS offers to add it if it is not listed yet), then download
+   **Brinno Mail Notifications**. Or, in HACS, add this repository as a custom
+   repository (category: Integration) and install it. Or, by hand: download
    `brinno_mail_notifications.zip` from the
    [latest release](https://github.com/leoledmag/brinno_mail_notifications/releases/latest)
    and unzip it into `config/custom_components/brinno_mail_notifications/`.
