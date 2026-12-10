@@ -3,21 +3,136 @@
     "step": {
       "user": {
         "title": "Configurar Notificaciones de Correo Brinno",
+        "description": "Buzón que recibe los correos de alerta del Brinno DUO (el \"Notification email\" configurado en la app Brinno DUO).",
         "data": {
-          "mailbox_name": "Nombre del Buzón",
+          "mailbox_name": "Nombre del buzón",
           "imap_server": "Servidor IMAP",
           "imap_port": "Puerto IMAP",
           "use_ssl": "Usar SSL",
-          "email": "Correo Electrónico",
+          "email": "Correo electrónico",
           "password": "Contraseña",
           "mark_as_read": "Marcar correos como leídos",
           "delete_after_download": "Eliminar correos después de descargar"
         }
+      },
+      "reauth_confirm": {
+        "title": "Contraseña del buzón",
+        "description": "El servidor IMAP ha rechazado la contraseña de {email}.",
+        "data": {
+          "password": "Contraseña"
+        }
       }
     },
     "error": {
-      "name_exists": "El nombre del buzón ya existe"
+      "name_exists": "El nombre del buzón ya existe",
+      "invalid_auth": "El servidor IMAP ha rechazado el correo o la contraseña",
+      "cannot_connect": "No se puede conectar con el servidor IMAP",
+      "invalid_folder": "Esa carpeta no existe en el buzón"
+    },
+    "abort": {
+      "reauth_successful": "Contraseña actualizada"
     }
   },
-  "title": "Notificaciones de Correo Brinno"
+  "options": {
+    "step": {
+      "init": {
+        "title": "Opciones de Brinno",
+        "description": "Consulta del buzón y, opcionalmente, tu cuenta de la app Brinno DUO: añade la vista en directo, un botón para hacer fotos y la batería, el firmware y la conexión de la cámara.",
+        "data": {
+          "scan_interval": "Intervalo de consulta del buzón",
+          "imap_folder": "Carpeta IMAP",
+          "sender_filter": "Filtro de remitente",
+          "subject_filter": "Filtro de asunto",
+          "visitor_timeout": "Tiempo encendido del sensor de visita",
+          "cloud_email": "Correo de la app Brinno DUO (opcional)",
+          "cloud_password": "Contraseña de la app Brinno DUO",
+          "cloud_scan_interval": "Intervalo de actualización de la nube Brinno",
+          "live_max_seconds": "Máximo de vista en directo por sesión"
+        },
+        "data_description": {
+          "sender_filter": "Solo correos cuyo remitente contenga este texto. Déjalo vacío para aceptar cualquier remitente.",
+          "subject_filter": "Solo correos cuyo asunto contenga este texto. Déjalo vacío para aceptar cualquier asunto.",
+          "visitor_timeout": "Cuánto tiempo permanece encendido el sensor de visita tras una visita nueva.",
+          "cloud_email": "Cuenta con la que entras en la app Brinno DUO. Déjalo vacío para no crear las entidades de estado de la cámara.",
+          "live_max_seconds": "La cámara funciona con pilas: la vista en directo se corta tras este tiempo (vuelve a abrirla para seguir)."
+        }
+      }
+    },
+    "error": {
+      "cloud_incomplete": "Escribe el correo y la contraseña de Brinno DUO, o deja los dos vacíos",
+      "cloud_invalid_auth": "La cuenta de Brinno DUO ha rechazado el correo o la contraseña",
+      "cloud_cannot_connect": "No se puede conectar con la nube de Brinno DUO",
+      "invalid_auth": "El servidor IMAP ha rechazado el correo o la contraseña",
+      "cannot_connect": "No se puede conectar con el servidor IMAP",
+      "invalid_folder": "Esa carpeta no existe en el buzón"
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "visitor": {
+        "name": "Visita"
+      },
+      "connected": {
+        "name": "Conectada"
+      }
+    },
+    "event": {
+      "visit": {
+        "name": "Visita",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "visit": "Visita"
+            }
+          }
+        }
+      }
+    },
+    "sensor": {
+      "last_visit": {
+        "name": "Última visita"
+      },
+      "last_check": {
+        "name": "Última consulta del buzón"
+      },
+      "last_contact": {
+        "name": "Último contacto"
+      },
+      "firmware": {
+        "name": "Firmware"
+      }
+    },
+    "camera": {
+      "live": {
+        "name": "En directo"
+      }
+    },
+    "button": {
+      "take_pictures": {
+        "name": "Hacer fotos"
+      }
+    }
+  },
+  "exceptions": {
+    "unknown_mailbox": {
+      "message": "No hay ningún buzón Brinno cargado llamado {mailbox_name}"
+    }
+  },
+  "services": {
+    "check_mail": {
+      "name": "Comprobar correo",
+      "description": "Comprueba ahora si hay correos de alerta nuevos del Brinno DUO, o vuelve a descargar un mensaje.",
+      "fields": {
+        "mailbox_name": {
+          "name": "Nombre del buzón",
+          "description": "Nombre del buzón configurado."
+        },
+        "mail_uuid": {
+          "name": "UID del mensaje",
+          "description": "UID IMAP de un mensaje para volver a descargarlo (opcional)."
+        }
+      }
+    }
+  },
+  "title": "Brinno Mail Notifications"
 }
