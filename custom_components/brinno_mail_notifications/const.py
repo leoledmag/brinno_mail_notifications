@@ -52,7 +52,8 @@ FIREBASE_REFRESH_URL: Final = "https://securetoken.googleapis.com/v1/token"
 
 # --- Events / services ---------------------------------------------------
 EVENT_VISIT: Final = f"{DOMAIN}_visit"
-EVENT_TYPE_VISIT: Final = "visit"
+# Doorbell event entities must use the "ring" event type.
+EVENT_TYPE_VISIT: Final = "ring"
 SERVICE_CHECK_MAIL: Final = "check_mail"
 ATTR_MAIL_UUID: Final = "mail_uuid"
 

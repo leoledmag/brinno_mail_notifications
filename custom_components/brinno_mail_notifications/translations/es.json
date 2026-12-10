@@ -82,7 +82,7 @@
         "state_attributes": {
           "event_type": {
             "state": {
-              "visit": "Visita"
+              "ring": "Visita"
             }
           }
         }

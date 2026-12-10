@@ -53,7 +53,7 @@ For each mailbox (one device):
 | `camera.<mailbox>` | Last visit as an animated GIF. Attributes: `last_visit`, `gif`, `mp4`, `images`, `mail_uid` |
 | `sensor.<mailbox>_last_visit` | Time of the last visit |
 | `binary_sensor.<mailbox>_visitor` | On for a while after each new visit |
-| `event.<mailbox>_visit` | Fires `visit` with the paths of the pictures, GIF and MP4 |
+| `event.<mailbox>_visit` | Doorbell event: fires `ring` with the paths of the pictures, GIF and MP4 |
 | `sensor.<mailbox>_last_mailbox_check` | Diagnostic, disabled by default |
 
 With the Brinno DUO account set in the options, per camera:
