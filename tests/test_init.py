@@ -6,6 +6,7 @@ from datetime import timedelta
 from http import HTTPStatus
 
 from freezegun.api import FrozenDateTimeFactory
+import pytest
 from pytest_homeassistant_custom_component.common import (
     MockConfigEntry,
     async_capture_events,
@@ -18,6 +19,7 @@ from homeassistant.components.media_source import (
 )
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import device_registry as dr, entity_registry as er
 from homeassistant.setup import async_setup_component
 
@@ -204,3 +206,65 @@ async def test_cloud_down_does_not_block_mailbox(
     entry = await setup_entry(hass, {"cloud_email": "me@x.com", "cloud_password": "pw"})
     assert entry.state is ConfigEntryState.LOADED
     assert hass.states.get("camera.mirilla") is not None
+
+
+async def test_check_mail_action_targets(
+    hass: HomeAssistant, config_dir, fake_imap
+) -> None:
+    entry = await setup_entry(hass)
+    await hass.services.async_call(
+        DOMAIN, "check_mail", {"config_entry_id": entry.entry_id}, blocking=True
+    )
+    for data in ({"config_entry_id": "nope"}, {"mailbox_name": "Nope"}):
+        with pytest.raises(ServiceValidationError):
+            await hass.services.async_call(DOMAIN, "check_mail", data, blocking=True)
+
+    other = MockConfigEntry(domain="other_domain", data={})
+    other.add_to_hass(hass)
+    with pytest.raises(ServiceValidationError):
+        await hass.services.async_call(
+            DOMAIN, "check_mail", {"config_entry_id": other.entry_id}, blocking=True
+        )
+
+
+async def test_migrate_1_1(hass: HomeAssistant, config_dir, fake_imap) -> None:
+    """Old entries get the IMAP account as unique ID and lose polling options."""
+    taken = MockConfigEntry(
+        domain=DOMAIN,
+        title="Twin",
+        data={**DATA, "mailbox_name": "Twin"},
+        unique_id="me@example.com",
+        minor_version=2,
+    )
+    taken.add_to_hass(hass)
+    old = {**DATA, "mailbox_name": "Old", "email": "Old@Example.com"}
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title="Old",
+        data=old,
+        options={"scan_interval": 20, "cloud_scan_interval": 600, "visitor_timeout": 9},
+        minor_version=1,
+    )
+    entry.add_to_hass(hass)
+    dup = MockConfigEntry(
+        domain=DOMAIN, title="Dup", data={**DATA, "mailbox_name": "Dup"}, minor_version=1
+    )
+    dup.add_to_hass(hass)
+
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    assert entry.minor_version == 2
+    assert entry.unique_id == "old@example.com"
+    assert entry.options == {"visitor_timeout": 9}
+    # Same account as another entry: no unique ID rather than a clash.
+    assert dup.minor_version == 2
+    assert dup.unique_id is None
+
+
+async def test_migrate_from_future_version_fails(
+    hass: HomeAssistant, config_dir, fake_imap
+) -> None:
+    entry = MockConfigEntry(domain=DOMAIN, title="Mirilla", data=DATA, version=2)
+    entry.add_to_hass(hass)
+    assert not await hass.config_entries.async_setup(entry.entry_id)
+    assert entry.state is ConfigEntryState.MIGRATION_ERROR

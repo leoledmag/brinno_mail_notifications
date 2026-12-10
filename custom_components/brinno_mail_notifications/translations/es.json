@@ -13,6 +13,16 @@
           "password": "Contraseña",
           "mark_as_read": "Marcar correos como leídos",
           "delete_after_download": "Eliminar correos después de descargar"
+        },
+        "data_description": {
+          "mailbox_name": "Nombre de este buzón en Home Assistant. También es el nombre de la carpeta dentro de config/brinno.",
+          "imap_server": "Nombre del servidor IMAP del buzón, por ejemplo imap.gmail.com.",
+          "imap_port": "Puerto del servidor IMAP: normalmente 993 con SSL y 143 sin SSL.",
+          "use_ssl": "Conectar con el servidor IMAP mediante SSL/TLS.",
+          "email": "Dirección de correo (usuario IMAP) del buzón que recibe las alertas de Brinno.",
+          "password": "Contraseña del buzón. Gmail y Outlook necesitan una contraseña de aplicación.",
+          "mark_as_read": "Marcar como leído cada correo de alerta de Brinno una vez guardadas sus fotos.",
+          "delete_after_download": "Eliminar cada correo de alerta de Brinno una vez guardadas sus fotos."
         }
       },
       "reauth_confirm": {
@@ -20,6 +30,9 @@
         "description": "El servidor IMAP ha rechazado la contraseña de {email}.",
         "data": {
           "password": "Contraseña"
+        },
+        "data_description": {
+          "password": "Nueva contraseña (o contraseña de aplicación) del buzón."
         }
       }
     },
@@ -27,10 +40,12 @@
       "name_exists": "El nombre del buzón ya existe",
       "invalid_auth": "El servidor IMAP ha rechazado el correo o la contraseña",
       "cannot_connect": "No se puede conectar con el servidor IMAP",
-      "invalid_folder": "Esa carpeta no existe en el buzón"
+      "invalid_folder": "Esa carpeta no existe en el buzón",
+      "unknown": "Error inesperado"
     },
     "abort": {
-      "reauth_successful": "Contraseña actualizada"
+      "reauth_successful": "Contraseña actualizada",
+      "already_configured": "Este buzón ya está configurado"
     }
   },
   "options": {
@@ -39,14 +54,12 @@
         "title": "Opciones de Brinno",
         "description": "Consulta del buzón y, opcionalmente, tu cuenta de la app Brinno DUO: añade la vista en directo, un botón para hacer fotos y la batería, el firmware y la conexión de la cámara.",
         "data": {
-          "scan_interval": "Intervalo de consulta del buzón",
           "imap_folder": "Carpeta IMAP",
           "sender_filter": "Filtro de remitente",
           "subject_filter": "Filtro de asunto",
           "visitor_timeout": "Tiempo encendido del sensor de visita",
           "cloud_email": "Correo de la app Brinno DUO (opcional)",
           "cloud_password": "Contraseña de la app Brinno DUO",
-          "cloud_scan_interval": "Intervalo de actualización de la nube Brinno",
           "live_max_seconds": "Máximo de vista en directo por sesión"
         },
         "data_description": {
@@ -54,7 +67,9 @@
           "subject_filter": "Solo correos cuyo asunto contenga este texto. Déjalo vacío para aceptar cualquier asunto.",
           "visitor_timeout": "Cuánto tiempo permanece encendido el sensor de visita tras una visita nueva.",
           "cloud_email": "Cuenta con la que entras en la app Brinno DUO. Déjalo vacío para no crear las entidades de estado de la cámara.",
-          "live_max_seconds": "La cámara funciona con pilas: la vista en directo se corta tras este tiempo (vuelve a abrirla para seguir)."
+          "live_max_seconds": "La cámara funciona con pilas: la vista en directo se corta tras este tiempo (vuelve a abrirla para seguir).",
+          "imap_folder": "Carpeta donde llegan las alertas de Brinno. Cámbiala si una regla de correo las saca de la bandeja de entrada.",
+          "cloud_password": "Contraseña de la cuenta de la app Brinno DUO."
         }
       }
     },
@@ -64,7 +79,8 @@
       "cloud_cannot_connect": "No se puede conectar con la nube de Brinno DUO",
       "invalid_auth": "El servidor IMAP ha rechazado el correo o la contraseña",
       "cannot_connect": "No se puede conectar con el servidor IMAP",
-      "invalid_folder": "Esa carpeta no existe en el buzón"
+      "invalid_folder": "Esa carpeta no existe en el buzón",
+      "unknown": "Error inesperado"
     }
   },
   "entity": {
@@ -123,9 +139,13 @@
       "name": "Comprobar correo",
       "description": "Comprueba ahora si hay correos de alerta nuevos del Brinno DUO, o vuelve a descargar un mensaje.",
       "fields": {
+        "config_entry_id": {
+          "name": "Entrada de configuración",
+          "description": "Buzón de Brinno que se comprueba. Usa esto o el nombre del buzón."
+        },
         "mailbox_name": {
           "name": "Nombre del buzón",
-          "description": "Nombre del buzón configurado."
+          "description": "Nombre del buzón configurado. Usa esto o la entrada de configuración."
         },
         "mail_uuid": {
           "name": "UID del mensaje",

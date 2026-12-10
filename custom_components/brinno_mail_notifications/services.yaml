@@ -1,7 +1,12 @@
 check_mail:
   fields:
+    config_entry_id:
+      required: false
+      selector:
+        config_entry:
+          integration: brinno_mail_notifications
     mailbox_name:
-      required: true
+      required: false
       example: "Mirilla"
       selector:
         text:

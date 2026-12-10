@@ -12,11 +12,25 @@
           "password": "Wachtwoord",
           "mark_as_read": "E-mails als gelezen markeren",
           "delete_after_download": "E-mails na downloaden verwijderen"
+        },
+        "data_description": {
+          "mailbox_name": "Naam van deze mailbox in Home Assistant. Het is ook de mapnaam onder config/brinno.",
+          "imap_server": "Hostnaam van de IMAP-server van de mailbox, bijvoorbeeld imap.gmail.com.",
+          "imap_port": "Poort van de IMAP-server: meestal 993 met SSL, 143 zonder.",
+          "use_ssl": "Via SSL/TLS met de IMAP-server verbinden.",
+          "email": "E-mailadres (IMAP-gebruiker) van de mailbox die de Brinno-meldingen ontvangt.",
+          "password": "Wachtwoord van de mailbox. Gmail en Outlook vereisen een app-wachtwoord.",
+          "mark_as_read": "Elke Brinno-meldingsmail als gelezen markeren zodra de foto's zijn opgeslagen.",
+          "delete_after_download": "Elke Brinno-meldingsmail verwijderen zodra de foto's zijn opgeslagen."
         }
       }
     },
     "error": {
-      "name_exists": "Postvaknaam bestaat al"
+      "name_exists": "Postvaknaam bestaat al",
+      "unknown": "Onverwachte fout"
+    },
+    "abort": {
+      "already_configured": "Deze mailbox is al ingesteld"
     }
   },
   "title": "Brinno Mailmeldingen"

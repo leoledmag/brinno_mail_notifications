@@ -12,11 +12,25 @@
           "password": "Passwort",
           "mark_as_read": "E-Mails als gelesen markieren",
           "delete_after_download": "E-Mails nach dem Herunterladen löschen"
+        },
+        "data_description": {
+          "mailbox_name": "Name dieses Postfachs in Home Assistant. Er ist auch der Ordnername unter config/brinno.",
+          "imap_server": "Hostname des IMAP-Servers des Postfachs, zum Beispiel imap.gmail.com.",
+          "imap_port": "Port des IMAP-Servers: meist 993 mit SSL, 143 ohne.",
+          "use_ssl": "Über SSL/TLS mit dem IMAP-Server verbinden.",
+          "email": "E-Mail-Adresse (IMAP-Benutzer) des Postfachs, das die Brinno-Alarme empfängt.",
+          "password": "Passwort des Postfachs. Gmail und Outlook benötigen ein App-Passwort.",
+          "mark_as_read": "Jede Brinno-Alarm-E-Mail als gelesen markieren, sobald ihre Bilder gespeichert sind.",
+          "delete_after_download": "Jede Brinno-Alarm-E-Mail löschen, sobald ihre Bilder gespeichert sind."
         }
       }
     },
     "error": {
-      "name_exists": "Postfachname existiert bereits"
+      "name_exists": "Postfachname existiert bereits",
+      "unknown": "Unerwarteter Fehler"
+    },
+    "abort": {
+      "already_configured": "Dieses Postfach ist bereits eingerichtet"
     }
   },
   "title": "Brinno Mail-Benachrichtigungen"

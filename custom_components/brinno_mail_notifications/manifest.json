@@ -2,6 +2,7 @@
   "domain": "brinno_mail_notifications",
   "name": "Brinno Mail Notifications",
   "after_dependencies": ["media_source"],
+  "categories": ["security_safety.doorbells_intercoms", "security_safety.cameras"],
   "codeowners": ["@leoledmag"],
   "config_flow": true,
   "dependencies": ["http"],
@@ -10,6 +11,6 @@
   "iot_class": "cloud_polling",
   "issue_tracker": "https://github.com/leoledmag/brinno_mail_notifications/issues",
   "loggers": ["imapclient"],
-  "requirements": ["imapclient>=3.0.0", "pillow", "imageio>=2.31", "imageio-ffmpeg>=0.4.9"],
-  "version": "2.0.1"
+  "requirements": ["imapclient>=3.0.0", "imageio>=2.31", "imageio-ffmpeg>=0.4.9"],
+  "version": "2.1.0"
 }

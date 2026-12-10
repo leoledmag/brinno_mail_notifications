@@ -3,54 +3,147 @@
 from __future__ import annotations
 
 from http import HTTPStatus
+from unittest.mock import patch
 
+import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from homeassistant import config_entries
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 
+from custom_components.brinno_mail_notifications.cloud import (
+    BrinnoAuthError,
+    BrinnoError,
+)
 from custom_components.brinno_mail_notifications.const import (
     DEFAULT_SENDER_FILTER,
     DOMAIN,
     FIREBASE_DATABASE_URL,
     FIREBASE_SIGN_IN_URL,
 )
+from custom_components.brinno_mail_notifications.mail_handler import MailError
 
 from .test_cloud import CAMERAS, LOGIN
 from .test_init import DATA, setup_entry
 
+TEST_CONNECTION = (
+    "custom_components.brinno_mail_notifications.mail_handler.MailHandler.test_connection"
+)
+CLOUD_LOGIN = (
+    "custom_components.brinno_mail_notifications.cloud.BrinnoDuoCloud.async_login"
+)
 
-async def test_user_flow(hass: HomeAssistant, fake_imap) -> None:
+OPTIONS = {
+    "imap_folder": "INBOX",
+    "sender_filter": DEFAULT_SENDER_FILTER,
+    "subject_filter": "",
+    "visitor_timeout": 30,
+    "live_max_seconds": 60,
+    "cloud_email": "",
+    "cloud_password": "",
+}
+
+
+async def _start_user_flow(hass: HomeAssistant) -> dict:
     result = await hass.config_entries.flow.async_init(
         DOMAIN, context={"source": config_entries.SOURCE_USER}
     )
     assert result["type"] is FlowResultType.FORM
+    assert result["step_id"] == "user"
+    return result
 
-    bad = await hass.config_entries.flow.async_configure(
-        result["flow_id"], {**DATA, "password": "wrong"}
+
+async def test_user_flow(hass: HomeAssistant, fake_imap) -> None:
+    result = await _start_user_flow(hass)
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], DATA)
+
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["title"] == "Mirilla"
+    assert result["data"] == DATA
+    assert result["result"].unique_id == "me@example.com"
+
+
+@pytest.mark.parametrize(
+    ("patch_kwargs", "data", "error"),
+    [
+        ({}, {**DATA, "password": "wrong"}, "invalid_auth"),
+        ({"side_effect": MailError("timeout")}, DATA, "cannot_connect"),
+        ({"side_effect": RuntimeError("boom")}, DATA, "unknown"),
+    ],
+)
+async def test_user_flow_errors_recover(
+    hass: HomeAssistant, fake_imap, patch_kwargs, data, error
+) -> None:
+    result = await _start_user_flow(hass)
+    if patch_kwargs:
+        with patch(TEST_CONNECTION, **patch_kwargs):
+            result = await hass.config_entries.flow.async_configure(
+                result["flow_id"], data
+            )
+    else:
+        result = await hass.config_entries.flow.async_configure(result["flow_id"], data)
+    assert result["type"] is FlowResultType.FORM
+    assert result["errors"] == {"base": error}
+
+    # Fix the cause: the flow finishes.
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], DATA)
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["result"].unique_id == "me@example.com"
+
+
+async def test_user_flow_invalid_folder(hass: HomeAssistant, fake_imap) -> None:
+    fake_imap.folders = {"Brinno"}
+    result = await _start_user_flow(hass)
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], DATA)
+    assert result["errors"] == {"base": "invalid_folder"}
+
+    fake_imap.folders = {"INBOX"}
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], DATA)
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+
+
+async def test_already_configured(hass: HomeAssistant, fake_imap) -> None:
+    MockConfigEntry(
+        domain=DOMAIN, title="Mirilla", data=DATA, unique_id="me@example.com"
+    ).add_to_hass(hass)
+    result = await _start_user_flow(hass)
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"],
+        {**DATA, "mailbox_name": "Other", "email": " ME@example.com "},
     )
-    assert bad["errors"] == {"base": "invalid_auth"}
-
-    ok = await hass.config_entries.flow.async_configure(result["flow_id"], DATA)
-    assert ok["type"] is FlowResultType.CREATE_ENTRY
-    assert ok["title"] == "Mirilla"
-    assert ok["data"] == DATA
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "already_configured"
 
 
 async def test_duplicate_name(hass: HomeAssistant, fake_imap) -> None:
-    MockConfigEntry(domain=DOMAIN, title="Mirilla", data=DATA).add_to_hass(hass)
-    result = await hass.config_entries.flow.async_init(
-        DOMAIN, context={"source": config_entries.SOURCE_USER}
-    )
-    result = await hass.config_entries.flow.async_configure(result["flow_id"], DATA)
+    MockConfigEntry(
+        domain=DOMAIN, title="Mirilla", data=DATA, unique_id="me@example.com"
+    ).add_to_hass(hass)
+    other = {**DATA, "email": "other@example.com"}
+    result = await _start_user_flow(hass)
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], other)
     assert result["errors"] == {"base": "name_exists"}
+
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {**other, "mailbox_name": "Garage"}
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["result"].unique_id == "other@example.com"
 
 
 async def test_reauth(hass: HomeAssistant, config_dir, fake_imap) -> None:
     entry = await setup_entry(hass)
     result = await entry.start_reauth_flow(hass)
+    assert result["step_id"] == "reauth_confirm"
     fake_imap.password = "new-secret"
+
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"password": "still-wrong"}
+    )
+    assert result["type"] is FlowResultType.FORM
+    assert result["errors"] == {"base": "invalid_auth"}
+
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {"password": "new-secret"}
     )
@@ -60,44 +153,71 @@ async def test_reauth(hass: HomeAssistant, config_dir, fake_imap) -> None:
     fake_imap.password = "secret"
 
 
-async def test_options_with_cloud(
-    hass: HomeAssistant, config_dir, fake_imap, aioclient_mock
-) -> None:
+async def test_options(hass: HomeAssistant, config_dir, fake_imap) -> None:
     entry = await setup_entry(hass)
     result = await hass.config_entries.options.async_init(entry.entry_id)
     assert result["type"] is FlowResultType.FORM
 
-    base = {
-        "scan_interval": 20,
-        "imap_folder": "INBOX",
-        "sender_filter": DEFAULT_SENDER_FILTER,
-        "subject_filter": "",
-        "visitor_timeout": 30,
-        "cloud_scan_interval": 300,
-    }
-    incomplete = await hass.config_entries.options.async_configure(
-        result["flow_id"], {**base, "cloud_email": "me@x.com", "cloud_password": ""}
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {**OPTIONS, "imap_folder": "Nope"}
     )
-    assert incomplete["errors"] == {"base": "cloud_incomplete"}
+    assert result["errors"] == {"imap_folder": "invalid_folder"}
 
-    bad_folder = await hass.config_entries.options.async_configure(
-        result["flow_id"], {**base, "imap_folder": "Nope", "cloud_email": "", "cloud_password": ""}
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {**OPTIONS, "imap_folder": " Brinno "}
     )
-    assert bad_folder["errors"] == {"imap_folder": "invalid_folder"}
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    await hass.async_block_till_done()
+    assert entry.options["imap_folder"] == "Brinno"
+    assert entry.options["visitor_timeout"] == 30
+    assert entry.runtime_data.handler.folder == "Brinno"
+    assert entry.runtime_data.cloud is None
+
+
+@pytest.mark.parametrize(
+    ("side_effect", "error"),
+    [
+        (BrinnoAuthError("bad password"), "cloud_invalid_auth"),
+        (BrinnoError("offline"), "cloud_cannot_connect"),
+        (RuntimeError("boom"), "unknown"),
+    ],
+)
+async def test_options_cloud_errors_recover(
+    hass: HomeAssistant, config_dir, fake_imap, aioclient_mock, side_effect, error
+) -> None:
+    entry = await setup_entry(hass)
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    cloud = {**OPTIONS, "cloud_email": "me@x.com", "cloud_password": "pw"}
+
+    with patch(CLOUD_LOGIN, side_effect=side_effect):
+        result = await hass.config_entries.options.async_configure(
+            result["flow_id"], cloud
+        )
+    assert result["errors"] == {"base": error}
 
     aioclient_mock.post(FIREBASE_SIGN_IN_URL, json=LOGIN)
     aioclient_mock.get(f"{FIREBASE_DATABASE_URL}/cameras.json", json=CAMERAS)
     aioclient_mock.get(f"{FIREBASE_DATABASE_URL}/userProfile/uid123.json", json={})
-    done = await hass.config_entries.options.async_configure(
-        result["flow_id"], {**base, "cloud_email": "me@x.com", "cloud_password": "pw"}
-    )
-    assert done["type"] is FlowResultType.CREATE_ENTRY
+    result = await hass.config_entries.options.async_configure(result["flow_id"], cloud)
+    assert result["type"] is FlowResultType.CREATE_ENTRY
     await hass.async_block_till_done()
-    assert entry.options["scan_interval"] == 20
-    assert entry.options["subject_filter"] == ""
-    # Reloaded with the cloud: the battery sensor now exists.
     assert entry.runtime_data.cloud is not None
-    assert entry.runtime_data.handler.subject_filter == ""
+
+
+async def test_options_cloud_incomplete(
+    hass: HomeAssistant, config_dir, fake_imap
+) -> None:
+    entry = await setup_entry(hass)
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {**OPTIONS, "cloud_email": "me@x.com"}
+    )
+    assert result["errors"] == {"base": "cloud_incomplete"}
+
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], OPTIONS
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
 
 
 async def test_media_view_needs_auth(

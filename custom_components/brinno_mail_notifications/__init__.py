@@ -5,22 +5,16 @@ from __future__ import annotations
 import logging
 import os
 
-import voluptuous as vol
-
-from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import Platform
-from homeassistant.core import HomeAssistant, ServiceCall
-from homeassistant.exceptions import ServiceValidationError
+from homeassistant.core import HomeAssistant
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.typing import ConfigType
 
 from .cloud import BrinnoDuoCloud
 from .const import (
-    ATTR_MAIL_UUID,
     CONF_CLOUD_EMAIL,
     CONF_CLOUD_PASSWORD,
-    CONF_CLOUD_SCAN_INTERVAL,
     CONF_DELETE_AFTER_DOWNLOAD,
     CONF_EMAIL,
     CONF_IMAP_FOLDER,
@@ -29,23 +23,20 @@ from .const import (
     CONF_MAILBOX_NAME,
     CONF_MARK_AS_READ,
     CONF_PASSWORD,
-    CONF_SCAN_INTERVAL,
     CONF_SENDER_FILTER,
     CONF_SUBJECT_FILTER,
     CONF_USE_SSL,
-    DEFAULT_CLOUD_SCAN_INTERVAL,
     DEFAULT_IMAP_FOLDER,
-    DEFAULT_SCAN_INTERVAL,
     DEFAULT_SENDER_FILTER,
     DEFAULT_SUBJECT_FILTER,
     DOMAIN,
     MEDIA_FOLDER,
-    SERVICE_CHECK_MAIL,
 )
 from .coordinator import BrinnoCloudCoordinator, BrinnoMailCoordinator
 from .entity import BrinnoConfigEntry, BrinnoRuntimeData
 from .http import BrinnoMediaView
 from .mail_handler import MailHandler
+from .services import async_setup_services
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -58,13 +49,6 @@ PLATFORMS: list[Platform] = [
 ]
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
-
-SERVICE_CHECK_MAIL_SCHEMA = vol.Schema(
-    {
-        vol.Required(CONF_MAILBOX_NAME): cv.string,
-        vol.Optional(ATTR_MAIL_UUID): cv.string,
-    }
-)
 
 
 def build_mail_handler(hass: HomeAssistant, entry: BrinnoConfigEntry) -> MailHandler:
@@ -87,34 +71,36 @@ def build_mail_handler(hass: HomeAssistant, entry: BrinnoConfigEntry) -> MailHan
 
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
-    """Register the service and the media view (once for all entries)."""
+    """Register the actions and the media view (once for all entries)."""
     hass.http.register_view(BrinnoMediaView(hass))
+    async_setup_services(hass)
+    return True
 
-    async def handle_check_mail(call: ServiceCall) -> None:
-        mailbox_name = call.data[CONF_MAILBOX_NAME]
-        entry = next(
-            (
-                e
-                for e in hass.config_entries.async_entries(DOMAIN)
-                if e.data.get(CONF_MAILBOX_NAME) == mailbox_name
-            ),
-            None,
-        )
-        if entry is None or entry.state is not ConfigEntryState.LOADED:
-            raise ServiceValidationError(
-                translation_domain=DOMAIN,
-                translation_key="unknown_mailbox",
-                translation_placeholders={"mailbox_name": mailbox_name},
+
+async def async_migrate_entry(hass: HomeAssistant, entry: BrinnoConfigEntry) -> bool:
+    """Migrate entries created by older versions."""
+    if entry.version > 1:
+        return False  # downgrade from a future version
+    if entry.minor_version < 2:
+        # 1.2: the IMAP account is the unique ID, and the polling intervals
+        # are no longer options.
+        unique_id = entry.unique_id
+        if unique_id is None:
+            candidate = str(entry.data[CONF_EMAIL]).strip().lower()
+            taken = any(
+                other.unique_id == candidate
+                for other in hass.config_entries.async_entries(DOMAIN)
+                if other.entry_id != entry.entry_id
             )
-        coordinator = entry.runtime_data.mail
-        if mail_uuid := call.data.get(ATTR_MAIL_UUID):
-            await coordinator.async_fetch_message(mail_uuid)
-        else:
-            await coordinator.async_refresh()
-
-    hass.services.async_register(
-        DOMAIN, SERVICE_CHECK_MAIL, handle_check_mail, schema=SERVICE_CHECK_MAIL_SCHEMA
-    )
+            unique_id = None if taken else candidate
+        options = {
+            key: value
+            for key, value in entry.options.items()
+            if key not in ("scan_interval", "cloud_scan_interval")
+        }
+        hass.config_entries.async_update_entry(
+            entry, unique_id=unique_id, options=options, minor_version=2
+        )
     return True
 
 
@@ -125,12 +111,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: BrinnoConfigEntry) -> bo
         lambda: os.makedirs(handler.image_dir, exist_ok=True)
     )
 
-    mail = BrinnoMailCoordinator(
-        hass,
-        entry,
-        handler,
-        entry.options.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL),
-    )
+    mail = BrinnoMailCoordinator(hass, entry, handler)
     await mail.async_config_entry_first_refresh()
 
     cloud: BrinnoCloudCoordinator | None = None
@@ -140,12 +121,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: BrinnoConfigEntry) -> bo
             entry.options[CONF_CLOUD_EMAIL],
             entry.options[CONF_CLOUD_PASSWORD],
         )
-        cloud = BrinnoCloudCoordinator(
-            hass,
-            entry,
-            client,
-            entry.options.get(CONF_CLOUD_SCAN_INTERVAL, DEFAULT_CLOUD_SCAN_INTERVAL),
-        )
+        cloud = BrinnoCloudCoordinator(hass, entry, client)
         # The cloud is optional: a failure here must not block the mailbox.
         await cloud.async_refresh()
         if not cloud.last_update_success:

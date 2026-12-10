@@ -12,11 +12,25 @@
           "password": "Contrasenya",
           "mark_as_read": "Marcar els correus com a llegits",
           "delete_after_download": "Eliminar correus després de descarregar"
+        },
+        "data_description": {
+          "mailbox_name": "Nom d'aquesta bústia a Home Assistant. També és el nom de la carpeta dins de config/brinno.",
+          "imap_server": "Nom del servidor IMAP de la bústia, per exemple imap.gmail.com.",
+          "imap_port": "Port del servidor IMAP: normalment 993 amb SSL i 143 sense SSL.",
+          "use_ssl": "Connectar amb el servidor IMAP mitjançant SSL/TLS.",
+          "email": "Adreça de correu (usuari IMAP) de la bústia que rep les alertes de Brinno.",
+          "password": "Contrasenya de la bústia. Gmail i Outlook necessiten una contrasenya d'aplicació.",
+          "mark_as_read": "Marcar com a llegit cada correu d'alerta de Brinno un cop desades les fotos.",
+          "delete_after_download": "Eliminar cada correu d'alerta de Brinno un cop desades les fotos."
         }
       }
     },
     "error": {
-      "name_exists": "El nom de la bústia ja existeix"
+      "name_exists": "El nom de la bústia ja existeix",
+      "unknown": "Error inesperat"
+    },
+    "abort": {
+      "already_configured": "Aquesta bústia ja està configurada"
     }
   },
   "title": "Notificacions de Correu Brinno"

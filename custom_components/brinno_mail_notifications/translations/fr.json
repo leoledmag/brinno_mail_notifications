@@ -12,11 +12,25 @@
           "password": "Mot de passe",
           "mark_as_read": "Marquer les emails comme lus",
           "delete_after_download": "Supprimer les emails après téléchargement"
+        },
+        "data_description": {
+          "mailbox_name": "Nom de cette boîte aux lettres dans Home Assistant. C'est aussi le nom du dossier dans config/brinno.",
+          "imap_server": "Nom d'hôte du serveur IMAP de la boîte, par exemple imap.gmail.com.",
+          "imap_port": "Port du serveur IMAP : généralement 993 avec SSL, 143 sans.",
+          "use_ssl": "Se connecter au serveur IMAP en SSL/TLS.",
+          "email": "Adresse e-mail (utilisateur IMAP) de la boîte qui reçoit les alertes Brinno.",
+          "password": "Mot de passe de la boîte. Gmail et Outlook exigent un mot de passe d'application.",
+          "mark_as_read": "Marquer chaque e-mail d'alerte Brinno comme lu une fois ses photos enregistrées.",
+          "delete_after_download": "Supprimer chaque e-mail d'alerte Brinno une fois ses photos enregistrées."
         }
       }
     },
     "error": {
-      "name_exists": "Le nom de la boîte aux lettres existe déjà"
+      "name_exists": "Le nom de la boîte aux lettres existe déjà",
+      "unknown": "Erreur inattendue"
+    },
+    "abort": {
+      "already_configured": "Cette boîte aux lettres est déjà configurée"
     }
   },
   "title": "Notifications de courrier Brinno"
