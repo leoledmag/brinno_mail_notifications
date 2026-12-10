@@ -1,13 +1,15 @@
 {
   "domain": "brinno_mail_notifications",
   "name": "Brinno Mail Notifications",
-  "version": "1.0.4",
-  "documentation": "https://github.com/leoledmag/brinno_mail_notifications",
-  "dependencies": [],
+  "after_dependencies": ["media_source"],
   "codeowners": ["@leoledmag"],
-  "requirements": ["imapclient", "pillow", "imageio", "imageio-ffmpeg", "aiofiles"],
   "config_flow": true,
-  "media_source": true,
+  "dependencies": ["http"],
+  "documentation": "https://github.com/leoledmag/brinno_mail_notifications",
   "integration_type": "device",
-  "iot_class": "cloud_polling"
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/leoledmag/brinno_mail_notifications/issues",
+  "loggers": ["imapclient"],
+  "requirements": ["imapclient>=3.0.0", "pillow", "imageio>=2.31", "imageio-ffmpeg>=0.4.9"],
+  "version": "2.0.0"
 }

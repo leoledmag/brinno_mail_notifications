@@ -3,20 +3,135 @@
     "step": {
       "user": {
         "title": "Set up Brinno Mail Notifications",
+        "description": "Mailbox that receives the Brinno DUO alert e-mails (the \"Notification email\" set in the Brinno DUO app).",
         "data": {
-          "mailbox_name": "Mailbox Name",
-          "imap_server": "IMAP Server",
-          "imap_port": "IMAP Port",
+          "mailbox_name": "Mailbox name",
+          "imap_server": "IMAP server",
+          "imap_port": "IMAP port",
           "use_ssl": "Use SSL",
           "email": "Email",
           "password": "Password",
           "mark_as_read": "Mark emails as read",
           "delete_after_download": "Delete emails after download"
         }
+      },
+      "reauth_confirm": {
+        "title": "Mailbox password",
+        "description": "The IMAP server rejected the password for {email}.",
+        "data": {
+          "password": "Password"
+        }
       }
     },
     "error": {
-      "name_exists": "Mailbox name already exists"
+      "name_exists": "Mailbox name already exists",
+      "invalid_auth": "The IMAP server rejected the e-mail or password",
+      "cannot_connect": "Cannot connect to the IMAP server",
+      "invalid_folder": "That folder does not exist in the mailbox"
+    },
+    "abort": {
+      "reauth_successful": "Password updated"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Brinno options",
+        "description": "Mailbox polling and, optionally, your Brinno DUO app account: it adds the live view, a button to take pictures, and the battery, firmware and connection of the camera.",
+        "data": {
+          "scan_interval": "Mailbox check interval",
+          "imap_folder": "IMAP folder",
+          "sender_filter": "Sender filter",
+          "subject_filter": "Subject filter",
+          "visitor_timeout": "Visitor sensor on time",
+          "cloud_email": "Brinno DUO app e-mail (optional)",
+          "cloud_password": "Brinno DUO app password",
+          "cloud_scan_interval": "Brinno cloud update interval",
+          "live_max_seconds": "Maximum live view per session"
+        },
+        "data_description": {
+          "sender_filter": "Only e-mails whose sender contains this text. Leave empty to accept any sender.",
+          "subject_filter": "Only e-mails whose subject contains this text. Leave empty to accept any subject.",
+          "visitor_timeout": "How long the visitor binary sensor stays on after a new visit.",
+          "cloud_email": "Account used to sign in to the Brinno DUO app. Leave empty to disable the camera status entities.",
+          "live_max_seconds": "The camera runs on batteries: the live view stops after this time (open it again to continue)."
+        }
+      }
+    },
+    "error": {
+      "cloud_incomplete": "Enter both the Brinno DUO e-mail and password, or leave both empty",
+      "cloud_invalid_auth": "The Brinno DUO account rejected the e-mail or password",
+      "cloud_cannot_connect": "Cannot reach the Brinno DUO cloud",
+      "invalid_auth": "The IMAP server rejected the e-mail or password",
+      "cannot_connect": "Cannot connect to the IMAP server",
+      "invalid_folder": "That folder does not exist in the mailbox"
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "visitor": {
+        "name": "Visitor"
+      },
+      "connected": {
+        "name": "Connected"
+      }
+    },
+    "event": {
+      "visit": {
+        "name": "Visit",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "visit": "Visit"
+            }
+          }
+        }
+      }
+    },
+    "sensor": {
+      "last_visit": {
+        "name": "Last visit"
+      },
+      "last_check": {
+        "name": "Last mailbox check"
+      },
+      "last_contact": {
+        "name": "Last contact"
+      },
+      "firmware": {
+        "name": "Firmware"
+      }
+    },
+    "camera": {
+      "live": {
+        "name": "Live"
+      }
+    },
+    "button": {
+      "take_pictures": {
+        "name": "Take pictures"
+      }
+    }
+  },
+  "exceptions": {
+    "unknown_mailbox": {
+      "message": "No loaded Brinno mailbox called {mailbox_name}"
+    }
+  },
+  "services": {
+    "check_mail": {
+      "name": "Check mail",
+      "description": "Check the mailbox for new Brinno DUO alert e-mails now, or download one message again.",
+      "fields": {
+        "mailbox_name": {
+          "name": "Mailbox name",
+          "description": "Name of the configured mailbox."
+        },
+        "mail_uuid": {
+          "name": "Message UID",
+          "description": "IMAP UID of one message to download again (optional)."
+        }
+      }
     }
   },
   "title": "Brinno Mail Notifications"

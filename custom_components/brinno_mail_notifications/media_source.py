@@ -1,118 +1,123 @@
-import os
-from homeassistant.components.media_source import MediaSource, BrowseMediaSource, MediaSourceItem, PlayMedia
+"""Media source: browse and play the visits (GIF and MP4) of each mailbox."""
+
+from __future__ import annotations
+
+from datetime import timedelta
+
+from homeassistant.components.http.auth import async_sign_path
+from homeassistant.components.media_player import MediaClass
+from homeassistant.components.media_source import (
+    BrowseMediaSource,
+    MediaSource,
+    MediaSourceItem,
+    PlayMedia,
+    Unresolvable,
+)
+from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
 
-DOMAIN = "brinno_mail_notifications"
+from .const import CONF_MAILBOX_NAME, DOMAIN, MEDIA_VIEW_URL
+from .http import media_file_path
+
+SIGN_EXPIRY = timedelta(hours=1)
+
+
+async def async_get_media_source(hass: HomeAssistant) -> BrinnoMediaSource:
+    """Set up the Brinno media source."""
+    return BrinnoMediaSource(hass)
+
+
+def _mime(filename: str) -> str:
+    return "video/mp4" if filename.lower().endswith(".mp4") else "image/gif"
+
 
 class BrinnoMediaSource(MediaSource):
+    """Identifiers: "" (mailboxes) -> "<entry_id>" -> "<entry_id>/<file>"."""
 
     name = "Brinno"
 
-    def __init__(self, hass: HomeAssistant, media_path: str):
+    def __init__(self, hass: HomeAssistant) -> None:
         super().__init__(DOMAIN)
         self.hass = hass
-        self.media_path = media_path
-        
-    async def async_get_media(self, item: MediaSourceItem) -> PlayMedia:
-        try:
-            media_url = self._get_media_url(item.identifier)
-            return PlayMedia(media_url, "video/mp4")
-        except Exception as e:
-            # Log any error that occurs
-            self.hass.components.logger.error(f"Error in async_get_media: {str(e)}")
-            raise
+
+    def _entries(self):
+        return [
+            entry
+            for entry in self.hass.config_entries.async_entries(DOMAIN)
+            if entry.state is ConfigEntryState.LOADED
+        ]
+
+    def _url(self, entry_id: str, filename: str) -> str:
+        return async_sign_path(
+            self.hass, f"{MEDIA_VIEW_URL}/{entry_id}/{filename}", SIGN_EXPIRY
+        )
 
     async def async_resolve_media(self, item: MediaSourceItem) -> PlayMedia:
-        try:
-            media_url = self._get_media_url(item.identifier)
-            return PlayMedia(media_url, "video/mp4")
-        except Exception as e:
-            # Log any error that occurs
-            self.hass.components.logger.error(f"Error in async_resolve_media: {str(e)}")
-            raise
+        entry_id, _, filename = (item.identifier or "").partition("/")
+        if not filename or media_file_path(self.hass, entry_id, filename) is None:
+            raise Unresolvable(f"Unknown media item: {item.identifier}")
+        return PlayMedia(self._url(entry_id, filename), _mime(filename))
 
     async def async_browse_media(self, item: MediaSourceItem) -> BrowseMediaSource:
-        if item.identifier:
-            dir_path = os.path.join(self.media_path, item.identifier)
-        else:
-            dir_path = self.media_path
+        identifier = item.identifier or ""
+        if not identifier:
+            return BrowseMediaSource(
+                domain=DOMAIN,
+                identifier="",
+                media_class=MediaClass.DIRECTORY,
+                media_content_type="",
+                title=self.name,
+                can_play=False,
+                can_expand=True,
+                children_media_class=MediaClass.DIRECTORY,
+                children=[
+                    BrowseMediaSource(
+                        domain=DOMAIN,
+                        identifier=entry.entry_id,
+                        media_class=MediaClass.DIRECTORY,
+                        media_content_type="",
+                        title=entry.data[CONF_MAILBOX_NAME],
+                        can_play=False,
+                        can_expand=True,
+                    )
+                    for entry in self._entries()
+                ],
+            )
 
-        if not os.path.isdir(dir_path):
-            return None
+        entry_id = identifier.partition("/")[0]
+        entry = self.hass.config_entries.async_get_entry(entry_id)
+        if entry is None or entry.domain != DOMAIN or entry.state is not ConfigEntryState.LOADED:
+            raise Unresolvable(f"Unknown mailbox: {entry_id}")
+        handler = entry.runtime_data.handler
+        files = await self.hass.async_add_executor_job(handler.list_media)
+        gifs = {name[:-4] for name in files if name.endswith(".gif")}
 
         children = []
-        for entry in os.listdir(dir_path):
-            full_path = os.path.join(dir_path, entry)
-            if os.path.isdir(full_path):
-                children.append(BrowseMediaSource(
+        for name in files:
+            base = name[:-4]
+            if name.endswith(".gif") and f"{base}.mp4" in files:
+                continue  # show one item per visit: the MP4, with its GIF as thumbnail
+            thumb = f"{base}.gif" if base in gifs else None
+            children.append(
+                BrowseMediaSource(
                     domain=DOMAIN,
-                    identifier=entry,
-                    media_class='directory',
-                    media_content_type='',
-                    title=entry,
-                    can_play=False,
-                    can_expand=True,
-                ))
-            else:
-                media_class = 'video' if entry.endswith('.mp4') else 'image'
-                media_content_type = 'video/mp4' if entry.endswith('.mp4') else 'image/jpeg'
-                children.append(BrowseMediaSource(
-                    domain=DOMAIN,
-                    identifier=entry,
-                    media_class=media_class,
-                    media_content_type=media_content_type,
-                    title=entry,
+                    identifier=f"{entry_id}/{name}",
+                    media_class=MediaClass.VIDEO if name.endswith(".mp4") else MediaClass.IMAGE,
+                    media_content_type=_mime(name),
+                    title=base,
                     can_play=True,
                     can_expand=False,
-                    #thumbnail=self._get_thumbnail_url(media_content_id),
-                ))
-
-        # Añadir la imagen de vista previa
-        #thumbnail_url = self._get_media_url(media_content_id)
-        #if os.path.exists(thumbnail_path):
-        #    children.insert(0, BrowseMediaSource(
-        #        domain=DOMAIN,
-        #        identifier='thumbnail.jpg',
-        #        media_class='image',
-        #        media_content_type='image/jpeg',
-        #        title='Brinno Thumbnail',
-        #        can_play=True,
-        #        can_expand=False
-        #    ))
-
+                    thumbnail=self._url(entry_id, thumb) if thumb else None,
+                )
+            )
         return BrowseMediaSource(
             domain=DOMAIN,
-            identifier='',
-            media_class='directory',
-            media_content_type='',
-            title='Brinno',
+            identifier=entry_id,
+            media_class=MediaClass.DIRECTORY,
+            media_content_type="",
+            title=entry.data[CONF_MAILBOX_NAME],
             can_play=False,
             can_expand=True,
-            children=children
+            children_media_class=MediaClass.VIDEO,
+            children=children,
         )
-        
-    def _get_media_url(self, media_id):
-        url = get_url(self.hass, require_ssl=True)
-        relative_path = os.path.relpath(os.path.join(self.media_path, media_id), self.media_path)
-        return f"{url}/media/local/{relative_path.replace(os.sep, '/')}"
-       
-    def _get_media_path(self, media_id):
-        # Obtener la ruta del archivo de video a partir del media_id
-        # Por ejemplo, si media_id es "local/videos/favourites/Epic Sax Guy 10 Hours.mp4"
-        # la ruta del archivo de video sería "/media/videos/favourites/Epic Sax Guy 10 Hours.mp4"
-        #media_dir = self._media_dirs.get('local')
-        #media_path = os.path.join(media_dir, media_id)
-        return self.media_path
-       
-    def _generate_thumbnail(self, media_path):
-        # Generar un thumbnail para el archivo de video
-        # Por ejemplo, utilizando ffmpeg para extraer un frame del video
-        thumbnail_path = f"{media_path}.thumb.jpg"
-        if not os.path.exists(thumbnail_path):
-            cmd = f"ffmpeg -i {media_path} -vf scale=320:180 -vframes 1 {thumbnail_path}"
-            os.system(cmd)
-        return thumbnail_path
-
-async def async_get_media_source(hass: HomeAssistant) -> BrinnoMediaSource:
-    media_path = hass.config.path("brinno")
-    return BrinnoMediaSource(hass, media_path)
