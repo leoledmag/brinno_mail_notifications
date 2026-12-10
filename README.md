@@ -148,7 +148,14 @@ Nothing changes in your Brinno account or the camera: the alert e-mails keep
 arriving, so remove the Notification email in the Brinno DUO app if you no
 longer want them.
 
-## Upgrading from 2.0
+## Versions
+
+Since 2026.12.0 versions follow Home Assistant's scheme: `YEAR.MONTH.RELEASE`
+(for example `2026.12.0`, then `2026.12.1`, then `2027.1.0`). The release tag
+on GitHub is the version itself, without a leading `v`. Breaking changes are
+listed in the release notes.
+
+## Upgrading from 2.0 to 2026.12
 
 The mailbox and cloud update intervals are no longer options (they are fixed
 at 30 s and 5 min); any value saved before is dropped when upgrading.
