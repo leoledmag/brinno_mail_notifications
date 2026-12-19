@@ -7,6 +7,7 @@ import os
 
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.typing import ConfigType
@@ -122,8 +123,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: BrinnoConfigEntry) -> bo
             entry.options[CONF_CLOUD_PASSWORD],
         )
         cloud = BrinnoCloudCoordinator(hass, entry, client)
-        # The cloud is optional: a failure here must not block the mailbox.
+        # The cloud is optional: a network failure here must not block the
+        # mailbox, but a rejected password must not be retried either.
         await cloud.async_refresh()
+        if isinstance(cloud.last_exception, ConfigEntryAuthFailed):
+            raise cloud.last_exception
         if not cloud.last_update_success:
             _LOGGER.warning(
                 "Brinno cloud not reachable for %s; camera status will appear "

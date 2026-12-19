@@ -34,6 +34,16 @@
         "data_description": {
           "password": "Nueva contraseña (o contraseña de aplicación) del buzón."
         }
+      },
+      "reauth_cloud": {
+        "title": "Contraseña de la app Brinno DUO",
+        "description": "La cuenta de Brinno DUO ha rechazado la contraseña de {email}.",
+        "data": {
+          "cloud_password": "Contraseña de la app Brinno DUO"
+        },
+        "data_description": {
+          "cloud_password": "Nueva contraseña de la cuenta de la app Brinno DUO."
+        }
       }
     },
     "error": {
@@ -41,7 +51,9 @@
       "invalid_auth": "El servidor IMAP ha rechazado el correo o la contraseña",
       "cannot_connect": "No se puede conectar con el servidor IMAP",
       "invalid_folder": "Esa carpeta no existe en el buzón",
-      "unknown": "Error inesperado"
+      "unknown": "Error inesperado",
+      "cloud_invalid_auth": "La cuenta de Brinno DUO ha rechazado el correo o la contraseña",
+      "cloud_cannot_connect": "No se puede conectar con la nube de Brinno DUO"
     },
     "abort": {
       "reauth_successful": "Contraseña actualizada",

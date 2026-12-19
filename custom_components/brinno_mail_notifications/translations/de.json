@@ -34,6 +34,16 @@
         "data_description": {
           "password": "Neues Passwort (oder App-Passwort) des Postfachs."
         }
+      },
+      "reauth_cloud": {
+        "title": "Passwort der Brinno-DUO-App",
+        "description": "Das Brinno-DUO-Konto hat das Passwort für {email} abgelehnt.",
+        "data": {
+          "cloud_password": "Passwort der Brinno-DUO-App"
+        },
+        "data_description": {
+          "cloud_password": "Neues Passwort des Kontos der Brinno-DUO-App."
+        }
       }
     },
     "error": {
@@ -41,7 +51,9 @@
       "invalid_auth": "Der IMAP-Server hat die E-Mail-Adresse oder das Passwort abgelehnt",
       "cannot_connect": "Verbindung zum IMAP-Server nicht möglich",
       "invalid_folder": "Dieser Ordner existiert im Postfach nicht",
-      "unknown": "Unerwarteter Fehler"
+      "unknown": "Unerwarteter Fehler",
+      "cloud_invalid_auth": "Das Brinno-DUO-Konto hat die E-Mail-Adresse oder das Passwort abgelehnt",
+      "cloud_cannot_connect": "Die Brinno-DUO-Cloud ist nicht erreichbar"
     },
     "abort": {
       "reauth_successful": "Passwort aktualisiert",

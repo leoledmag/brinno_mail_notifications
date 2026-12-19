@@ -27,11 +27,12 @@ from custom_components.brinno_mail_notifications.const import (
     DOMAIN,
     EVENT_VISIT,
     FIREBASE_DATABASE_URL,
+    FIREBASE_REFRESH_URL,
     FIREBASE_SIGN_IN_URL,
 )
 
 from .conftest import brinno_mail
-from .test_cloud import CAMERAS, LOGIN
+from .test_cloud import BAD_LOGIN, CAMERAS, LOGIN
 
 DATA = {
     "mailbox_name": "Mirilla",
@@ -154,7 +155,88 @@ async def test_bad_imap_password_starts_reauth(hass: HomeAssistant, config_dir, 
     assert entry.state is ConfigEntryState.SETUP_ERROR
     flows = hass.config_entries.flow.async_progress()
     assert flows and flows[0]["context"]["source"] == "reauth"
+    assert flows[0]["step_id"] == "reauth_confirm"
     fake_imap.password = "secret"
+
+
+CLOUD_OPTIONS = {"cloud_email": "me@x.com", "cloud_password": "old"}
+
+
+def _reauth_flows(hass: HomeAssistant) -> list[dict]:
+    return [
+        flow
+        for flow in hass.config_entries.flow.async_progress()
+        if flow["context"]["source"] == "reauth"
+    ]
+
+
+async def test_bad_cloud_password_at_setup_starts_reauth(
+    hass: HomeAssistant, config_dir, fake_imap, aioclient_mock
+) -> None:
+    aioclient_mock.post(FIREBASE_SIGN_IN_URL, status=400, json=BAD_LOGIN)
+    entry = MockConfigEntry(domain=DOMAIN, title="Mirilla", data=DATA, options=CLOUD_OPTIONS)
+    entry.add_to_hass(hass)
+    await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    # Setup stops instead of polling the cloud with the old password.
+    assert entry.state is ConfigEntryState.SETUP_ERROR
+    assert aioclient_mock.call_count == 1
+    flows = _reauth_flows(hass)
+    assert len(flows) == 1
+    assert flows[0]["step_id"] == "reauth_cloud"
+
+
+async def test_cloud_password_rejected_while_running(
+    hass: HomeAssistant, config_dir, fake_imap, aioclient_mock, freezer: FrozenDateTimeFactory
+) -> None:
+    aioclient_mock.post(FIREBASE_SIGN_IN_URL, json=LOGIN)
+    aioclient_mock.get(f"{FIREBASE_DATABASE_URL}/cameras.json", json=CAMERAS)
+    aioclient_mock.get(f"{FIREBASE_DATABASE_URL}/userProfile/uid123.json", json={})
+    entry = await setup_entry(hass, CLOUD_OPTIONS)
+    cloud = entry.runtime_data.cloud
+    assert cloud.last_update_success
+
+    # The password is changed in the Brinno app and the session expires.
+    aioclient_mock.clear_requests()
+    aioclient_mock.post(FIREBASE_REFRESH_URL, status=400, json={"error": {"message": "TOKEN_EXPIRED"}})
+    aioclient_mock.post(FIREBASE_SIGN_IN_URL, status=400, json=BAD_LOGIN)
+    cloud.client._expires_at = 0
+    freezer.tick(timedelta(seconds=301))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+    assert not cloud.last_update_success
+    flows = _reauth_flows(hass)
+    assert len(flows) == 1
+    assert flows[0]["step_id"] == "reauth_cloud"
+    calls = aioclient_mock.call_count
+    assert calls == 2  # refresh, then one sign-in
+
+    # The coordinator stops polling: no more sign-ins with the old password.
+    for _ in range(3):
+        freezer.tick(timedelta(seconds=301))
+        async_fire_time_changed(hass)
+        await hass.async_block_till_done(wait_background_tasks=True)
+    assert aioclient_mock.call_count == calls
+    # The mailbox keeps working.
+    assert entry.state is ConfigEntryState.LOADED
+    assert entry.runtime_data.mail.last_update_success
+
+
+async def test_cloud_network_error_keeps_retrying(
+    hass: HomeAssistant, config_dir, fake_imap, aioclient_mock, freezer: FrozenDateTimeFactory
+) -> None:
+    aioclient_mock.post(FIREBASE_SIGN_IN_URL, exc=TimeoutError())
+    entry = await setup_entry(hass, CLOUD_OPTIONS)
+    assert entry.state is ConfigEntryState.LOADED
+    assert not _reauth_flows(hass)
+
+    freezer.tick(timedelta(seconds=301))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    # Still an UpdateFailed: retried on schedule, no reauth.
+    assert aioclient_mock.call_count == 2
+    assert not _reauth_flows(hass)
 
 
 async def test_cloud_entities(
@@ -268,3 +350,23 @@ async def test_migrate_from_future_version_fails(
     entry.add_to_hass(hass)
     assert not await hass.config_entries.async_setup(entry.entry_id)
     assert entry.state is ConfigEntryState.MIGRATION_ERROR
+
+
+async def test_check_mail_action_with_rejected_imap_password(
+    hass: HomeAssistant, config_dir, fake_imap
+) -> None:
+    from homeassistant.helpers.update_coordinator import UpdateFailed
+
+    await setup_entry(hass)
+    fake_imap.password = "changed"
+    try:
+        with pytest.raises(UpdateFailed):
+            await hass.services.async_call(
+                DOMAIN, "check_mail", {"mailbox_name": "Mirilla", "mail_uuid": "1"}, blocking=True
+            )
+        await hass.async_block_till_done()
+        flows = _reauth_flows(hass)
+        assert len(flows) == 1
+        assert flows[0]["step_id"] == "reauth_confirm"
+    finally:
+        fake_imap.password = "secret"

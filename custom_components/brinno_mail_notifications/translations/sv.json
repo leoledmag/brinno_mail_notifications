@@ -34,6 +34,16 @@
         "data_description": {
           "password": "Nytt lösenord (eller applösenord) för brevlådan."
         }
+      },
+      "reauth_cloud": {
+        "title": "Lösenord för Brinno DUO-appen",
+        "description": "Brinno DUO-kontot avvisade lösenordet för {email}.",
+        "data": {
+          "cloud_password": "Lösenord för Brinno DUO-appen"
+        },
+        "data_description": {
+          "cloud_password": "Nytt lösenord för kontot i Brinno DUO-appen."
+        }
       }
     },
     "error": {
@@ -41,7 +51,9 @@
       "invalid_auth": "IMAP-servern avvisade e-postadressen eller lösenordet",
       "cannot_connect": "Kan inte ansluta till IMAP-servern",
       "invalid_folder": "Mappen finns inte i brevlådan",
-      "unknown": "Oväntat fel"
+      "unknown": "Oväntat fel",
+      "cloud_invalid_auth": "Brinno DUO-kontot avvisade e-postadressen eller lösenordet",
+      "cloud_cannot_connect": "Kan inte nå Brinno DUO-molnet"
     },
     "abort": {
       "reauth_successful": "Lösenordet har uppdaterats",

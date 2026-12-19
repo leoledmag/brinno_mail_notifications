@@ -34,6 +34,16 @@
         "data_description": {
           "password": "Новий пароль (або пароль застосунку) поштової скриньки."
         }
+      },
+      "reauth_cloud": {
+        "title": "Пароль застосунку Brinno DUO",
+        "description": "Обліковий запис Brinno DUO відхилив пароль для {email}.",
+        "data": {
+          "cloud_password": "Пароль застосунку Brinno DUO"
+        },
+        "data_description": {
+          "cloud_password": "Новий пароль облікового запису застосунку Brinno DUO."
+        }
       }
     },
     "error": {
@@ -41,7 +51,9 @@
       "invalid_auth": "IMAP-сервер відхилив адресу або пароль",
       "cannot_connect": "Не вдається підключитися до IMAP-сервера",
       "invalid_folder": "Такої теки немає в поштовій скриньці",
-      "unknown": "Неочікувана помилка"
+      "unknown": "Неочікувана помилка",
+      "cloud_invalid_auth": "Обліковий запис Brinno DUO відхилив адресу або пароль",
+      "cloud_cannot_connect": "Не вдається зв'язатися з хмарою Brinno DUO"
     },
     "abort": {
       "reauth_successful": "Пароль оновлено",

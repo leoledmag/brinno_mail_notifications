@@ -34,6 +34,16 @@
         "data_description": {
           "password": "Nova contrasenya (o contrasenya d'aplicació) de la bústia."
         }
+      },
+      "reauth_cloud": {
+        "title": "Contrasenya de l'app Brinno DUO",
+        "description": "El compte de Brinno DUO ha rebutjat la contrasenya de {email}.",
+        "data": {
+          "cloud_password": "Contrasenya de l'app Brinno DUO"
+        },
+        "data_description": {
+          "cloud_password": "Nova contrasenya del compte de l'app Brinno DUO."
+        }
       }
     },
     "error": {
@@ -41,7 +51,9 @@
       "invalid_auth": "El servidor IMAP ha rebutjat el correu o la contrasenya",
       "cannot_connect": "No es pot connectar amb el servidor IMAP",
       "invalid_folder": "Aquesta carpeta no existeix a la bústia",
-      "unknown": "Error inesperat"
+      "unknown": "Error inesperat",
+      "cloud_invalid_auth": "El compte de Brinno DUO ha rebutjat el correu o la contrasenya",
+      "cloud_cannot_connect": "No es pot accedir al núvol de Brinno DUO"
     },
     "abort": {
       "reauth_successful": "Contrasenya actualitzada",

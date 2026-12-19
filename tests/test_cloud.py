@@ -9,6 +9,7 @@ import pytest
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from custom_components.brinno_mail_notifications.cloud import (
+    BrinnoApiError,
     BrinnoAuthError,
     BrinnoDuoCloud,
     parse_timestamp,
@@ -102,3 +103,69 @@ async def test_token_refresh(hass, aioclient_mock, freezer):
 )
 def test_parse_timestamp(value, expected):
     assert parse_timestamp(value) == expected
+
+
+BAD_LOGIN = {"error": {"message": "INVALID_LOGIN_CREDENTIALS"}}
+
+
+async def test_rejected_password_is_not_sent_again(hass, aioclient_mock):
+    aioclient_mock.post(FIREBASE_SIGN_IN_URL, status=400, json=BAD_LOGIN)
+    client = BrinnoDuoCloud(async_get_clientsession(hass), "me@x.com", "old")
+    with pytest.raises(BrinnoAuthError):
+        await client.async_get_cameras()
+    assert aioclient_mock.call_count == 1
+    # Later polls fail at once, without resubmitting the old password.
+    with pytest.raises(BrinnoAuthError):
+        await client.async_get_cameras()
+    with pytest.raises(BrinnoAuthError):
+        await client.async_login()
+    assert aioclient_mock.call_count == 1
+
+
+async def test_refresh_and_password_rejected(hass, aioclient_mock):
+    aioclient_mock.post(FIREBASE_SIGN_IN_URL, json=LOGIN)
+    client = BrinnoDuoCloud(async_get_clientsession(hass), "me@x.com", "pw")
+    await client.async_login()
+
+    aioclient_mock.clear_requests()
+    aioclient_mock.post(FIREBASE_REFRESH_URL, status=400, json={"error": {"message": "TOKEN_EXPIRED"}})
+    aioclient_mock.post(FIREBASE_SIGN_IN_URL, status=400, json=BAD_LOGIN)
+    client._expires_at = 0  # force expiry
+    with pytest.raises(BrinnoAuthError):
+        await client.async_ensure_token()
+    # One refresh, then one sign-in with the stored password.
+    assert aioclient_mock.call_count == 2
+
+
+async def test_revoked_token_is_renewed_not_reauth(hass, aioclient_mock):
+    """A 401 from the database means a stale token, not a wrong password."""
+    aioclient_mock.post(FIREBASE_SIGN_IN_URL, json=LOGIN)
+    aioclient_mock.post(
+        FIREBASE_REFRESH_URL,
+        json={"id_token": "id2", "refresh_token": "r2", "user_id": "uid123", "expires_in": "3600"},
+    )
+    aioclient_mock.get(
+        f"{FIREBASE_DATABASE_URL}/cameras.json",
+        status=401,
+        json={"error": "Auth token is expired"},
+        params={"orderBy": '"userUID"', "equalTo": '"uid123"', "auth": "id1"},
+    )
+    aioclient_mock.get(f"{FIREBASE_DATABASE_URL}/cameras.json", json=CAMERAS)
+    client = BrinnoDuoCloud(async_get_clientsession(hass), "me@x.com", "pw")
+    assert list(await client.async_get_cameras()) == ["AABBCCDDEEFF"]
+    _, url, _, _ = aioclient_mock.mock_calls[-1]
+    assert url.query["auth"] == "id2"
+
+
+async def test_token_rejected_twice_is_not_auth_error(hass, aioclient_mock):
+    aioclient_mock.post(FIREBASE_SIGN_IN_URL, json=LOGIN)
+    aioclient_mock.post(
+        FIREBASE_REFRESH_URL,
+        json={"id_token": "id2", "refresh_token": "r2", "user_id": "uid123", "expires_in": "3600"},
+    )
+    aioclient_mock.get(
+        f"{FIREBASE_DATABASE_URL}/cameras.json", status=401, json={"error": "Unauthorized"}
+    )
+    client = BrinnoDuoCloud(async_get_clientsession(hass), "me@x.com", "pw")
+    with pytest.raises(BrinnoApiError):
+        await client.async_get_cameras()

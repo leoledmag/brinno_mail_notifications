@@ -34,6 +34,16 @@
         "data_description": {
           "password": "Nové heslo (nebo heslo aplikace) schránky."
         }
+      },
+      "reauth_cloud": {
+        "title": "Heslo aplikace Brinno DUO",
+        "description": "Účet Brinno DUO odmítl heslo pro {email}.",
+        "data": {
+          "cloud_password": "Heslo aplikace Brinno DUO"
+        },
+        "data_description": {
+          "cloud_password": "Nové heslo účtu aplikace Brinno DUO."
+        }
       }
     },
     "error": {
@@ -41,7 +51,9 @@
       "invalid_auth": "Server IMAP odmítl e-mail nebo heslo",
       "cannot_connect": "Nelze se připojit k serveru IMAP",
       "invalid_folder": "Tato složka ve schránce neexistuje",
-      "unknown": "Neočekávaná chyba"
+      "unknown": "Neočekávaná chyba",
+      "cloud_invalid_auth": "Účet Brinno DUO odmítl e-mail nebo heslo",
+      "cloud_cannot_connect": "Nelze se spojit s cloudem Brinno DUO"
     },
     "abort": {
       "reauth_successful": "Heslo bylo aktualizováno",

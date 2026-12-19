@@ -34,6 +34,16 @@
         "data_description": {
           "password": "邮箱的新密码（或应用专用密码）。"
         }
+      },
+      "reauth_cloud": {
+        "title": "Brinno DUO 应用密码",
+        "description": "Brinno DUO 账号拒绝了 {email} 的密码。",
+        "data": {
+          "cloud_password": "Brinno DUO 应用密码"
+        },
+        "data_description": {
+          "cloud_password": "Brinno DUO 应用账号的新密码。"
+        }
       }
     },
     "error": {
@@ -41,7 +51,9 @@
       "invalid_auth": "IMAP 服务器拒绝了邮箱地址或密码",
       "cannot_connect": "无法连接到 IMAP 服务器",
       "invalid_folder": "邮箱中不存在该文件夹",
-      "unknown": "意外错误"
+      "unknown": "意外错误",
+      "cloud_invalid_auth": "Brinno DUO 账号拒绝了邮箱地址或密码",
+      "cloud_cannot_connect": "无法访问 Brinno DUO 云端"
     },
     "abort": {
       "reauth_successful": "密码已更新",

@@ -34,6 +34,16 @@
         "data_description": {
           "password": "Nowe hasło (lub hasło aplikacji) skrzynki."
         }
+      },
+      "reauth_cloud": {
+        "title": "Hasło aplikacji Brinno DUO",
+        "description": "Konto Brinno DUO odrzuciło hasło dla {email}.",
+        "data": {
+          "cloud_password": "Hasło aplikacji Brinno DUO"
+        },
+        "data_description": {
+          "cloud_password": "Nowe hasło konta aplikacji Brinno DUO."
+        }
       }
     },
     "error": {
@@ -41,7 +51,9 @@
       "invalid_auth": "Serwer IMAP odrzucił adres e-mail lub hasło",
       "cannot_connect": "Nie można połączyć się z serwerem IMAP",
       "invalid_folder": "Ten folder nie istnieje w skrzynce",
-      "unknown": "Nieoczekiwany błąd"
+      "unknown": "Nieoczekiwany błąd",
+      "cloud_invalid_auth": "Konto Brinno DUO odrzuciło adres e-mail lub hasło",
+      "cloud_cannot_connect": "Nie można połączyć się z chmurą Brinno DUO"
     },
     "abort": {
       "reauth_successful": "Hasło zaktualizowane",
