@@ -11,7 +11,9 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from custom_components.brinno_mail_notifications.cloud import (
     BrinnoApiError,
     BrinnoAuthError,
+    BrinnoConnectionError,
     BrinnoDuoCloud,
+    BrinnoError,
     parse_timestamp,
 )
 from custom_components.brinno_mail_notifications.const import (
@@ -169,3 +171,67 @@ async def test_token_rejected_twice_is_not_auth_error(hass, aioclient_mock):
     client = BrinnoDuoCloud(async_get_clientsession(hass), "me@x.com", "pw")
     with pytest.raises(BrinnoApiError):
         await client.async_get_cameras()
+
+
+@pytest.mark.parametrize(
+    ("response", "error"),
+    [
+        ({"status": 429, "json": {"error": {"message": "RESOURCE_EXHAUSTED"}}}, BrinnoApiError),
+        (
+            {
+                "status": 400,
+                "json": {
+                    "error": {
+                        "message": "TOO_MANY_ATTEMPTS_TRY_LATER : Access to this account "
+                        "has been temporarily disabled due to many failed login attempts."
+                    }
+                },
+            },
+            BrinnoApiError,
+        ),
+        ({"status": 503, "text": "<html>Service Unavailable</html>"}, BrinnoApiError),
+        # A server error is never a rejected password, whatever its message.
+        ({"status": 500, "json": {"error": {"message": "INVALID_PASSWORD"}}}, BrinnoApiError),
+        ({"exc": TimeoutError()}, BrinnoConnectionError),
+    ],
+    ids=["http-429", "too-many-attempts", "http-503", "http-500-auth-text", "timeout"],
+)
+async def test_transient_errors_are_not_rejected_password(
+    hass, aioclient_mock, response, error
+):
+    aioclient_mock.post(FIREBASE_SIGN_IN_URL, **response)
+    client = BrinnoDuoCloud(async_get_clientsession(hass), "me@x.com", "pw")
+    with pytest.raises(error) as excinfo:
+        await client.async_get_cameras()
+    assert not isinstance(excinfo.value, BrinnoAuthError)
+
+    # The password is still tried on the next poll, and works once Firebase
+    # answers normally again.
+    aioclient_mock.clear_requests()
+    aioclient_mock.post(FIREBASE_SIGN_IN_URL, json=LOGIN)
+    aioclient_mock.get(f"{FIREBASE_DATABASE_URL}/cameras.json", json=CAMERAS)
+    assert list(await client.async_get_cameras()) == ["AABBCCDDEEFF"]
+
+
+@pytest.mark.parametrize(
+    "response",
+    [
+        {"status": 429, "json": {"error": {"message": "TOO_MANY_ATTEMPTS_TRY_LATER"}}},
+        {"status": 503, "json": {"error": {"message": "UNAVAILABLE"}}},
+        {"exc": TimeoutError()},
+    ],
+    ids=["http-429", "http-503", "timeout"],
+)
+async def test_transient_refresh_errors_keep_password(hass, aioclient_mock, response):
+    """A failed token refresh does not fall back to, or flag, the password."""
+    aioclient_mock.post(FIREBASE_SIGN_IN_URL, json=LOGIN)
+    client = BrinnoDuoCloud(async_get_clientsession(hass), "me@x.com", "pw")
+    await client.async_login()
+    aioclient_mock.clear_requests()
+    aioclient_mock.post(FIREBASE_REFRESH_URL, **response)
+    client._expires_at = 0
+    with pytest.raises(BrinnoError) as excinfo:
+        await client.async_ensure_token()
+    assert not isinstance(excinfo.value, BrinnoAuthError)
+    assert aioclient_mock.call_count == 1  # no sign-in attempt
+    assert not client._credentials_rejected

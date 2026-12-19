@@ -208,7 +208,12 @@ class BrinnoDuoCloud:
                 message = (
                     error.get("message", "") if isinstance(error, dict) else str(error)
                 )
-            if any(message.startswith(code) for code in _AUTH_ERROR_CODES):
+            # Only a 4xx answer naming one of the credential codes means the
+            # password was rejected. Rate limits (429, or 400 with
+            # TOO_MANY_ATTEMPTS_TRY_LATER) and server errors are transient:
+            # the same password is tried again on the next poll.
+            code = message.split(":", 1)[0].strip()
+            if 400 <= status < 500 and status != 429 and code in _AUTH_ERROR_CODES:
                 raise BrinnoAuthError(message)
             raise BrinnoApiError(f"HTTP {status}: {message or data}")
         if not isinstance(data, dict):

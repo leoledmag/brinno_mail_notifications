@@ -16,6 +16,8 @@ workflow), so write it for users.
   retried as before.
 - An expired Brinno cloud session is renewed instead of being treated as a
   wrong password.
+- Rate limits, server errors and timeouts from the Brinno cloud are never
+  treated as a wrong password: they are retried on the next update.
 
 ## 2026.12.0
 
