@@ -4,7 +4,7 @@ Versions follow Home Assistant's scheme: `YEAR.MONTH.RELEASE`. Each section
 below becomes the notes of its GitHub release (see the "Publicar versión"
 workflow), so write it for users.
 
-## Unreleased
+## 2026.12.1
 
 ### Fixed
 
