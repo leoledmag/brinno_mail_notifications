@@ -34,6 +34,16 @@
         "data_description": {
           "password": "Новый пароль (или пароль приложения) почтового ящика."
         }
+      },
+      "reauth_cloud": {
+        "title": "Пароль приложения Brinno DUO",
+        "description": "Учётная запись Brinno DUO отклонила пароль для {email}.",
+        "data": {
+          "cloud_password": "Пароль приложения Brinno DUO"
+        },
+        "data_description": {
+          "cloud_password": "Новый пароль учётной записи приложения Brinno DUO."
+        }
       }
     },
     "error": {
@@ -41,7 +51,9 @@
       "invalid_auth": "IMAP-сервер отклонил адрес или пароль",
       "cannot_connect": "Не удаётся подключиться к IMAP-серверу",
       "invalid_folder": "Такой папки нет в почтовом ящике",
-      "unknown": "Непредвиденная ошибка"
+      "unknown": "Непредвиденная ошибка",
+      "cloud_invalid_auth": "Учётная запись Brinno DUO отклонила адрес или пароль",
+      "cloud_cannot_connect": "Не удаётся связаться с облаком Brinno DUO"
     },
     "abort": {
       "reauth_successful": "Пароль обновлён",

@@ -70,6 +70,10 @@ class BrinnoApiError(BrinnoError):
     """Unexpected answer from the cloud."""
 
 
+class _TokenRejected(BrinnoError):
+    """The database refused the ID token (handled inside the client)."""
+
+
 def _parse_battery(value: Any) -> int | None:
     """Return the battery level as an int percentage, or None when unknown."""
     if value is None or isinstance(value, bool):
@@ -178,6 +182,9 @@ class BrinnoDuoCloud:
         self._id_token: str | None = None
         self._expires_at = 0.0
         self.user_uid: str | None = None
+        # Set once Firebase rejects the password: it is never sent again, so
+        # the account is not locked out; a new client is built after reauth.
+        self._credentials_rejected = False
 
     @property
     def account_email(self) -> str:
@@ -201,7 +208,12 @@ class BrinnoDuoCloud:
                 message = (
                     error.get("message", "") if isinstance(error, dict) else str(error)
                 )
-            if any(message.startswith(code) for code in _AUTH_ERROR_CODES):
+            # Only a 4xx answer naming one of the credential codes means the
+            # password was rejected. Rate limits (429, or 400 with
+            # TOO_MANY_ATTEMPTS_TRY_LATER) and server errors are transient:
+            # the same password is tried again on the next poll.
+            code = message.split(":", 1)[0].strip()
+            if 400 <= status < 500 and status != 429 and code in _AUTH_ERROR_CODES:
                 raise BrinnoAuthError(message)
             raise BrinnoApiError(f"HTTP {status}: {message or data}")
         if not isinstance(data, dict):
@@ -209,16 +221,27 @@ class BrinnoDuoCloud:
         return data
 
     async def async_login(self) -> str:
-        """Sign in with e-mail and password. Returns the Firebase user UID."""
-        data = await self._post(
-            FIREBASE_SIGN_IN_URL,
-            params={"key": FIREBASE_API_KEY},
-            json={
-                "email": self._email,
-                "password": self._password,
-                "returnSecureToken": True,
-            },
-        )
+        """Sign in with e-mail and password. Returns the Firebase user UID.
+
+        Raises BrinnoAuthError without contacting Firebase once the stored
+        password has been rejected.
+        """
+        if self._credentials_rejected:
+            raise BrinnoAuthError("Stored Brinno password was rejected")
+        try:
+            data = await self._post(
+                FIREBASE_SIGN_IN_URL,
+                params={"key": FIREBASE_API_KEY},
+                json={
+                    "email": self._email,
+                    "password": self._password,
+                    "returnSecureToken": True,
+                },
+            )
+        except BrinnoAuthError:
+            self._credentials_rejected = True
+            self._id_token = self._refresh_token = None
+            raise
         self._store_tokens(
             data.get("idToken"),
             data.get("refreshToken"),
@@ -278,6 +301,21 @@ class BrinnoDuoCloud:
         return self._id_token
 
     async def _get_json(self, path: str, params: dict[str, str] | None = None) -> Any:
+        try:
+            return await self._get_json_once(path, params)
+        except _TokenRejected:
+            # The ID token was revoked before it expired: get a new one (by
+            # refresh token or password) and try once more. Only a rejected
+            # password is an authentication failure.
+            self._id_token = None
+            try:
+                return await self._get_json_once(path, params)
+            except _TokenRejected as err:
+                raise BrinnoApiError(f"Fresh token rejected on {path}: {err}") from err
+
+    async def _get_json_once(
+        self, path: str, params: dict[str, str] | None = None
+    ) -> Any:
         token = await self.async_ensure_token()
         query = {"auth": token, **(params or {})}
         url = f"{FIREBASE_DATABASE_URL}{path}.json"
@@ -296,7 +334,7 @@ class BrinnoDuoCloud:
             self._id_token = None
             message = data.get("error") if isinstance(data, dict) else data
             if status == 401:
-                raise BrinnoAuthError(str(message))
+                raise _TokenRejected(str(message))
             raise BrinnoApiError(f"Permission denied on {path}: {message}")
         if status >= 400:
             message = data.get("error") if isinstance(data, dict) else data

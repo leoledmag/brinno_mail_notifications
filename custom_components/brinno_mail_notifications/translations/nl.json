@@ -34,6 +34,16 @@
         "data_description": {
           "password": "Nieuw wachtwoord (of app-wachtwoord) van de mailbox."
         }
+      },
+      "reauth_cloud": {
+        "title": "Wachtwoord van de Brinno DUO-app",
+        "description": "Het Brinno DUO-account heeft het wachtwoord voor {email} geweigerd.",
+        "data": {
+          "cloud_password": "Wachtwoord van de Brinno DUO-app"
+        },
+        "data_description": {
+          "cloud_password": "Nieuw wachtwoord van het account van de Brinno DUO-app."
+        }
       }
     },
     "error": {
@@ -41,7 +51,9 @@
       "invalid_auth": "De IMAP-server heeft het e-mailadres of wachtwoord geweigerd",
       "cannot_connect": "Kan geen verbinding maken met de IMAP-server",
       "invalid_folder": "Die map bestaat niet in de mailbox",
-      "unknown": "Onverwachte fout"
+      "unknown": "Onverwachte fout",
+      "cloud_invalid_auth": "Het Brinno DUO-account heeft het e-mailadres of wachtwoord geweigerd",
+      "cloud_cannot_connect": "Kan de Brinno DUO-cloud niet bereiken"
     },
     "abort": {
       "reauth_successful": "Wachtwoord bijgewerkt",

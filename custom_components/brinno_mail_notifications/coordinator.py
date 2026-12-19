@@ -5,14 +5,16 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 import logging
+from typing import Final
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
+from homeassistant.util.hass_dict import HassKey
 
-from .cloud import BrinnoCamera, BrinnoDuoCloud, BrinnoError
+from .cloud import BrinnoAuthError, BrinnoCamera, BrinnoDuoCloud, BrinnoError
 from .const import (
     CLOUD_SCAN_INTERVAL,
     CONF_MAILBOX_NAME,
@@ -23,6 +25,36 @@ from .const import (
 from .mail_handler import MailAuthError, MailError, MailHandler, Visit
 
 _LOGGER = logging.getLogger(__name__)
+
+# Which credentials were rejected, per config entry, so the reauth flow asks
+# for the right password. Kept outside runtime_data because a failure during
+# setup leaves no runtime data behind.
+REAUTH_IMAP: Final = "imap"
+REAUTH_CLOUD: Final = "cloud"
+AUTH_FAILURES: HassKey[dict[str, set[str]]] = HassKey(f"{DOMAIN}_auth_failures")
+
+
+def _auth_failures(hass: HomeAssistant, entry: ConfigEntry) -> set[str]:
+    return hass.data.setdefault(AUTH_FAILURES, {}).setdefault(entry.entry_id, set())
+
+
+def async_record_auth_failure(
+    hass: HomeAssistant, entry: ConfigEntry, source: str
+) -> None:
+    """Remember that the IMAP or Brinno credentials of entry were rejected."""
+    _auth_failures(hass, entry).add(source)
+
+
+def async_clear_auth_failure(
+    hass: HomeAssistant, entry: ConfigEntry, source: str
+) -> None:
+    """Forget a rejection once those credentials work again."""
+    _auth_failures(hass, entry).discard(source)
+
+
+def async_get_auth_failures(hass: HomeAssistant, entry: ConfigEntry) -> set[str]:
+    """Return the sources whose credentials were rejected."""
+    return set(hass.data.get(AUTH_FAILURES, {}).get(entry.entry_id, ()))
 
 
 @dataclass(slots=True)
@@ -66,9 +98,11 @@ class BrinnoMailCoordinator(DataUpdateCoordinator[MailData]):
         try:
             visits = await self.hass.async_add_executor_job(self.handler.check_mail)
         except MailAuthError as err:
+            async_record_auth_failure(self.hass, self.config_entry, REAUTH_IMAP)
             raise ConfigEntryAuthFailed(f"IMAP login rejected: {err}") from err
         except MailError as err:
             raise UpdateFailed(f"IMAP error: {err}") from err
+        async_clear_auth_failure(self.hass, self.config_entry, REAUTH_IMAP)
         return self._publish(visits)
 
     def _publish(self, visits: list[Visit], fire_events: bool = True) -> MailData:
@@ -96,6 +130,10 @@ class BrinnoMailCoordinator(DataUpdateCoordinator[MailData]):
             visits = await self.hass.async_add_executor_job(
                 self.handler.check_mail, mail_uuid
             )
+        except MailAuthError as err:
+            async_record_auth_failure(self.hass, self.config_entry, REAUTH_IMAP)
+            self.config_entry.async_start_reauth(self.hass)
+            raise UpdateFailed(f"IMAP login rejected: {err}") from err
         except MailError as err:
             raise UpdateFailed(f"IMAP error: {err}") from err
         self.async_set_updated_data(self._publish(visits, fire_events=False))
@@ -129,11 +167,19 @@ class BrinnoCloudCoordinator(DataUpdateCoordinator[dict[str, BrinnoCamera]]):
             cameras = await self.client.async_get_cameras()
             try:
                 profile = await self.client.async_get_profile()
+            except BrinnoAuthError:
+                raise
             except BrinnoError as err:
                 _LOGGER.debug("Could not read the Brinno profile: %s", err)
             else:
                 email = str(profile.get("emailForNotifications") or "").strip()
                 self.notification_email = email or str(profile.get("email") or "") or None
+        except BrinnoAuthError as err:
+            # Stop polling (the coordinator does not reschedule after this)
+            # and ask the user for the new Brinno DUO password.
+            async_record_auth_failure(self.hass, self.config_entry, REAUTH_CLOUD)
+            raise ConfigEntryAuthFailed(f"Brinno cloud login rejected: {err}") from err
         except BrinnoError as err:
             raise UpdateFailed(f"Brinno cloud: {err}") from err
+        async_clear_auth_failure(self.hass, self.config_entry, REAUTH_CLOUD)
         return cameras

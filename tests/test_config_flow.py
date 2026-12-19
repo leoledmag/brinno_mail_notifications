@@ -230,3 +230,74 @@ async def test_media_view_needs_auth(
     client = await hass_client_no_auth()
     resp = await client.get(f"/api/{DOMAIN}/media/{entry.entry_id}/20261209-202400A.gif")
     assert resp.status == HTTPStatus.UNAUTHORIZED
+
+
+async def test_reauth_cloud(
+    hass: HomeAssistant, config_dir, fake_imap, aioclient_mock
+) -> None:
+    """A rejected Brinno password asks for the Brinno password, not IMAP's."""
+    aioclient_mock.post(
+        FIREBASE_SIGN_IN_URL,
+        status=400,
+        json={"error": {"message": "INVALID_LOGIN_CREDENTIALS"}},
+    )
+    options = {**OPTIONS, "cloud_email": "me@x.com", "cloud_password": "old"}
+    entry = MockConfigEntry(
+        domain=DOMAIN, title="Mirilla", data=DATA, options=options, minor_version=2
+    )
+    entry.add_to_hass(hass)
+    await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    assert entry.state is config_entries.ConfigEntryState.SETUP_ERROR
+
+    flow = next(
+        f
+        for f in hass.config_entries.flow.async_progress()
+        if f["context"]["source"] == "reauth"
+    )
+    assert flow["step_id"] == "reauth_cloud"
+
+    result = await hass.config_entries.flow.async_configure(
+        flow["flow_id"], {"cloud_password": "still-wrong"}
+    )
+    assert result["type"] is FlowResultType.FORM
+    assert result["errors"] == {"base": "cloud_invalid_auth"}
+
+    with patch(CLOUD_LOGIN, side_effect=BrinnoError("offline")):
+        result = await hass.config_entries.flow.async_configure(
+            flow["flow_id"], {"cloud_password": "new"}
+        )
+    assert result["errors"] == {"base": "cloud_cannot_connect"}
+
+    aioclient_mock.clear_requests()
+    aioclient_mock.post(FIREBASE_SIGN_IN_URL, json=LOGIN)
+    aioclient_mock.get(f"{FIREBASE_DATABASE_URL}/cameras.json", json=CAMERAS)
+    aioclient_mock.get(f"{FIREBASE_DATABASE_URL}/userProfile/uid123.json", json={})
+    result = await hass.config_entries.flow.async_configure(
+        flow["flow_id"], {"cloud_password": "new"}
+    )
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "reauth_successful"
+    await hass.async_block_till_done()
+    assert entry.options["cloud_password"] == "new"
+    assert entry.data["password"] == DATA["password"]  # IMAP untouched
+    assert entry.state is config_entries.ConfigEntryState.LOADED
+    assert entry.runtime_data.cloud.last_update_success
+
+
+async def test_reauth_imap_first_when_both_rejected(
+    hass: HomeAssistant, config_dir, fake_imap
+) -> None:
+    from custom_components.brinno_mail_notifications.coordinator import (
+        REAUTH_CLOUD,
+        REAUTH_IMAP,
+        async_record_auth_failure,
+    )
+
+    options = {**OPTIONS, "cloud_email": "me@x.com", "cloud_password": "old"}
+    entry = MockConfigEntry(domain=DOMAIN, title="Mirilla", data=DATA, options=options)
+    entry.add_to_hass(hass)
+    async_record_auth_failure(hass, entry, REAUTH_CLOUD)
+    async_record_auth_failure(hass, entry, REAUTH_IMAP)
+    result = await entry.start_reauth_flow(hass)
+    assert result["step_id"] == "reauth_confirm"

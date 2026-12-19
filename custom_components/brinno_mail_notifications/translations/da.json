@@ -34,6 +34,16 @@
         "data_description": {
           "password": "Ny adgangskode (eller app-adgangskode) til postkassen."
         }
+      },
+      "reauth_cloud": {
+        "title": "Adgangskode til Brinno DUO-appen",
+        "description": "Brinno DUO-kontoen afviste adgangskoden til {email}.",
+        "data": {
+          "cloud_password": "Adgangskode til Brinno DUO-appen"
+        },
+        "data_description": {
+          "cloud_password": "Ny adgangskode til kontoen i Brinno DUO-appen."
+        }
       }
     },
     "error": {
@@ -41,7 +51,9 @@
       "invalid_auth": "IMAP-serveren afviste e-mailadressen eller adgangskoden",
       "cannot_connect": "Kan ikke oprette forbindelse til IMAP-serveren",
       "invalid_folder": "Mappen findes ikke i postkassen",
-      "unknown": "Uventet fejl"
+      "unknown": "Uventet fejl",
+      "cloud_invalid_auth": "Brinno DUO-kontoen afviste e-mailadressen eller adgangskoden",
+      "cloud_cannot_connect": "Kan ikke nå Brinno DUO-skyen"
     },
     "abort": {
       "reauth_successful": "Adgangskoden er opdateret",

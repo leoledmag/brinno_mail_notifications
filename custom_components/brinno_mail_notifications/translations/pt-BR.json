@@ -34,6 +34,16 @@
         "data_description": {
           "password": "Nova senha (ou senha de app) da caixa de correio."
         }
+      },
+      "reauth_cloud": {
+        "title": "Senha do app Brinno DUO",
+        "description": "A conta Brinno DUO recusou a senha de {email}.",
+        "data": {
+          "cloud_password": "Senha do app Brinno DUO"
+        },
+        "data_description": {
+          "cloud_password": "Nova senha da conta do app Brinno DUO."
+        }
       }
     },
     "error": {
@@ -41,7 +51,9 @@
       "invalid_auth": "O servidor IMAP recusou o e-mail ou a senha",
       "cannot_connect": "Não foi possível conectar ao servidor IMAP",
       "invalid_folder": "Essa pasta não existe na caixa de correio",
-      "unknown": "Erro inesperado"
+      "unknown": "Erro inesperado",
+      "cloud_invalid_auth": "A conta Brinno DUO recusou o e-mail ou a senha",
+      "cloud_cannot_connect": "Não foi possível acessar a nuvem Brinno DUO"
     },
     "abort": {
       "reauth_successful": "Senha atualizada",

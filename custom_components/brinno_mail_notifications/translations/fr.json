@@ -34,6 +34,16 @@
         "data_description": {
           "password": "Nouveau mot de passe (ou mot de passe d'application) de la boîte."
         }
+      },
+      "reauth_cloud": {
+        "title": "Mot de passe de l'application Brinno DUO",
+        "description": "Le compte Brinno DUO a refusé le mot de passe de {email}.",
+        "data": {
+          "cloud_password": "Mot de passe de l'application Brinno DUO"
+        },
+        "data_description": {
+          "cloud_password": "Nouveau mot de passe du compte de l'application Brinno DUO."
+        }
       }
     },
     "error": {
@@ -41,7 +51,9 @@
       "invalid_auth": "Le serveur IMAP a refusé l'e-mail ou le mot de passe",
       "cannot_connect": "Impossible de se connecter au serveur IMAP",
       "invalid_folder": "Ce dossier n'existe pas dans la boîte aux lettres",
-      "unknown": "Erreur inattendue"
+      "unknown": "Erreur inattendue",
+      "cloud_invalid_auth": "Le compte Brinno DUO a refusé l'e-mail ou le mot de passe",
+      "cloud_cannot_connect": "Impossible de joindre le cloud Brinno DUO"
     },
     "abort": {
       "reauth_successful": "Mot de passe mis à jour",

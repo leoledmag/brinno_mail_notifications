@@ -50,6 +50,7 @@ from .const import (
     DOMAIN,
     MEDIA_FOLDER,
 )
+from .coordinator import REAUTH_CLOUD, REAUTH_IMAP, async_get_auth_failures
 from .mail_handler import MailAuthError, MailError, MailFolderError, MailHandler
 
 _LOGGER = logging.getLogger(__name__)
@@ -97,6 +98,22 @@ async def _async_test_imap(
         return "cannot_connect"
     except Exception:  # noqa: BLE001 - shown to the user as "unknown"
         _LOGGER.exception("Unexpected error testing the IMAP connection")
+        return "unknown"
+    return None
+
+
+async def _async_test_cloud(hass: HomeAssistant, email: str, password: str) -> str | None:
+    """Return an error key, or None when the Brinno DUO account signs in."""
+    client = BrinnoDuoCloud(async_get_clientsession(hass), email, password)
+    try:
+        await client.async_login()
+    except BrinnoAuthError:
+        return "cloud_invalid_auth"
+    except BrinnoError as err:
+        _LOGGER.debug("Brinno cloud test failed: %s", err)
+        return "cloud_cannot_connect"
+    except Exception:  # noqa: BLE001 - shown to the user as "unknown"
+        _LOGGER.exception("Unexpected error signing in to the Brinno cloud")
         return "unknown"
     return None
 
@@ -150,6 +167,15 @@ class BrinnoMailNotificationsConfigFlow(ConfigFlow, domain=DOMAIN):
     async def async_step_reauth(
         self, entry_data: Mapping[str, Any]
     ) -> ConfigFlowResult:
+        """Ask for the password that was rejected: IMAP first, then Brinno."""
+        entry = self._get_reauth_entry()
+        failures = async_get_auth_failures(self.hass, entry)
+        if (
+            REAUTH_CLOUD in failures
+            and REAUTH_IMAP not in failures
+            and entry.options.get(CONF_CLOUD_EMAIL)
+        ):
+            return await self.async_step_reauth_cloud()
         return await self.async_step_reauth_confirm()
 
     async def async_step_reauth_confirm(
@@ -168,6 +194,31 @@ class BrinnoMailNotificationsConfigFlow(ConfigFlow, domain=DOMAIN):
             step_id="reauth_confirm",
             data_schema=vol.Schema({vol.Required(CONF_PASSWORD): PASSWORD}),
             description_placeholders={"email": entry.data[CONF_EMAIL]},
+            errors=errors,
+        )
+
+    async def async_step_reauth_cloud(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Ask for the new password of the Brinno DUO app account."""
+        entry = self._get_reauth_entry()
+        cloud_email = entry.options[CONF_CLOUD_EMAIL]
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            password = user_input[CONF_CLOUD_PASSWORD]
+            if error := await _async_test_cloud(self.hass, cloud_email, password):
+                errors["base"] = error
+            else:
+                # Options are updated here rather than through the "options"
+                # argument, which Home Assistant 2025.2 does not have yet.
+                self.hass.config_entries.async_update_entry(
+                    entry, options={**entry.options, CONF_CLOUD_PASSWORD: password}
+                )
+                return self.async_update_reload_and_abort(entry)
+        return self.async_show_form(
+            step_id="reauth_cloud",
+            data_schema=vol.Schema({vol.Required(CONF_CLOUD_PASSWORD): PASSWORD}),
+            description_placeholders={"email": cloud_email},
             errors=errors,
         )
 
@@ -204,19 +255,10 @@ class BrinnoOptionsFlow(OptionsFlow):
             if bool(cloud_email) != bool(cloud_password):
                 errors["base"] = "cloud_incomplete"
             elif cloud_email and not errors:
-                client = BrinnoDuoCloud(
-                    async_get_clientsession(self.hass), cloud_email, cloud_password
-                )
-                try:
-                    await client.async_login()
-                except BrinnoAuthError:
-                    errors["base"] = "cloud_invalid_auth"
-                except BrinnoError as err:
-                    _LOGGER.debug("Brinno cloud test failed: %s", err)
-                    errors["base"] = "cloud_cannot_connect"
-                except Exception:  # noqa: BLE001 - shown to the user as "unknown"
-                    _LOGGER.exception("Unexpected error signing in to the Brinno cloud")
-                    errors["base"] = "unknown"
+                if error := await _async_test_cloud(
+                    self.hass, cloud_email, cloud_password
+                ):
+                    errors["base"] = error
             if not errors:
                 return self.async_create_entry(data=user_input)
 

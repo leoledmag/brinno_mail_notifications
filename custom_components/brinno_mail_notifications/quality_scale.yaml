@@ -45,11 +45,7 @@ rules:
   parallel-updates:
     status: todo
     comment: PARALLEL_UPDATES is not set on the platforms yet.
-  reauthentication-flow:
-    status: todo
-    comment: |
-      The IMAP password has a reauth flow; the optional Brinno cloud account
-      does not.
+  reauthentication-flow: done
   test-coverage:
     status: todo
     comment: |

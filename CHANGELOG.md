@@ -4,6 +4,22 @@ Versions follow Home Assistant's scheme: `YEAR.MONTH.RELEASE`. Each section
 below becomes the notes of its GitHub release (see the "Publicar versión"
 workflow), so write it for users.
 
+## 2026.12.1
+
+### Fixed
+
+- When the Brinno DUO app account rejects its password, the integration no
+  longer keeps signing in with the old password every 5 minutes. It stops
+  polling the cloud and asks for the new Brinno DUO password (Settings →
+  Devices & services shows it as a reauthentication), also when this happens
+  during startup. A rejected
+  mailbox password still asks for the IMAP password. Network errors are
+  retried as before.
+- An expired Brinno cloud session is renewed instead of being treated as a
+  wrong password.
+- Rate limits, server errors and timeouts from the Brinno cloud are never
+  treated as a wrong password: they are retried on the next update.
+
 ## 2026.12.0
 
 First release with Home Assistant style versioning (`YEAR.MONTH.RELEASE`).

@@ -34,6 +34,16 @@
         "data_description": {
           "password": "New password (or app password) of the mailbox."
         }
+      },
+      "reauth_cloud": {
+        "title": "Brinno DUO app password",
+        "description": "The Brinno DUO account rejected the password for {email}.",
+        "data": {
+          "cloud_password": "Brinno DUO app password"
+        },
+        "data_description": {
+          "cloud_password": "New password of the Brinno DUO app account."
+        }
       }
     },
     "error": {
@@ -41,7 +51,9 @@
       "invalid_auth": "The IMAP server rejected the e-mail or password",
       "cannot_connect": "Cannot connect to the IMAP server",
       "invalid_folder": "That folder does not exist in the mailbox",
-      "unknown": "Unexpected error"
+      "unknown": "Unexpected error",
+      "cloud_invalid_auth": "The Brinno DUO account rejected the e-mail or password",
+      "cloud_cannot_connect": "Cannot reach the Brinno DUO cloud"
     },
     "abort": {
       "reauth_successful": "Password updated",
