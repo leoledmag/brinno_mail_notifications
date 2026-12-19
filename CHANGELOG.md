@@ -10,8 +10,9 @@ workflow), so write it for users.
 
 - When the Brinno DUO app account rejects its password, the integration no
   longer keeps signing in with the old password every 5 minutes. It stops
-  polling the cloud and asks for the new Brinno DUO password in a repair
-  (reauthentication) flow, also when this happens during startup. A rejected
+  polling the cloud and asks for the new Brinno DUO password (Settings →
+  Devices & services shows it as a reauthentication), also when this happens
+  during startup. A rejected
   mailbox password still asks for the IMAP password. Network errors are
   retried as before.
 - An expired Brinno cloud session is renewed instead of being treated as a
