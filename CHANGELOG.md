@@ -4,6 +4,19 @@ Versions follow Home Assistant's scheme: `YEAR.MONTH.RELEASE`. Each section
 below becomes the notes of its GitHub release (see the "Publicar versión"
 workflow), so write it for users.
 
+## 2026.12.2
+
+### New
+
+- The live view camera (`camera.<camera>_live`) now supports streaming, so it
+  can be exposed to **Google Home / Google Assistant** (and other HLS or WebRTC
+  players) and watched on a Nest Hub, Chromecast or Google TV. The JPEG frames
+  of the live view are encoded to H.264 with ffmpeg on demand; nothing runs
+  while nobody is watching, and the camera only wakes up when a stream is
+  requested (still limited by the maximum live view per session).
+- In Home Assistant's own dashboard the live view now also plays through the
+  stream (HLS or WebRTC) instead of MJPEG, which adds a few seconds of delay.
+
 ## 2026.12.1
 
 ### Fixed

@@ -88,7 +88,7 @@ With the Brinno DUO account set in the options, per camera:
 | `sensor.<camera>_last_contact` | Last time the camera talked to the cloud |
 | `sensor.<camera>_firmware` | Firmware version (diagnostic) |
 | `binary_sensor.<camera>_connected` | Connection flag (diagnostic) |
-| `camera.<camera>_live` | Live view (MJPEG) through the Brinno camera server |
+| `camera.<camera>_live` | Live view through the Brinno camera server (MJPEG, and H.264 stream for HLS / Google Home) |
 | `button.<camera>_take_pictures` | Makes the camera take a picture sequence |
 
 ### Live view and battery
@@ -99,6 +99,26 @@ maximum time set in the options; open it again to continue. Still snapshots of
 `camera.<camera>_live` never wake the camera: they show the last live frame, or
 the last visit when there is none. If the camera is asleep or offline the
 server answers with an error and the stream ends.
+
+### Google Home / Google Assistant
+
+`camera.<camera>_live` supports streaming: Home Assistant encodes the live
+JPEG frames to H.264 with ffmpeg while a stream is being watched, so the camera
+can be exposed to Google Assistant and shown on a Nest Hub, Chromecast or
+Google TV ("Hey Google, show the peephole on the TV"). With the manual
+`google_assistant` integration, expose it in `configuration.yaml`:
+
+```yaml
+google_assistant:
+  entity_config:
+    camera.mirilla_live:
+      name: "Peephole"
+      expose: true
+```
+
+then ask "Hey Google, sync my devices". Google needs Home Assistant reachable
+over HTTPS from the internet. The first picture takes about 15 seconds (the
+camera has to wake up), and every viewing wakes the camera, so it uses battery.
 
 Every new visit also fires the `brinno_mail_notifications_visit` event on the
 bus, with `mailbox_name`, `uid`, `date`, `subject`, `images`, `gif` and `mp4`.

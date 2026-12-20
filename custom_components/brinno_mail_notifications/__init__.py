@@ -36,6 +36,7 @@ from .const import (
 from .coordinator import BrinnoCloudCoordinator, BrinnoMailCoordinator
 from .entity import BrinnoConfigEntry, BrinnoRuntimeData
 from .http import BrinnoMediaView
+from .stream_view import BrinnoLiveTsView
 from .mail_handler import MailHandler
 from .services import async_setup_services
 
@@ -74,6 +75,7 @@ def build_mail_handler(hass: HomeAssistant, entry: BrinnoConfigEntry) -> MailHan
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     """Register the actions and the media view (once for all entries)."""
     hass.http.register_view(BrinnoMediaView(hass))
+    hass.http.register_view(BrinnoLiveTsView(hass))
     async_setup_services(hass)
     return True
 

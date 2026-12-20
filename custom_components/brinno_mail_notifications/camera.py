@@ -8,7 +8,7 @@ from typing import Any
 
 from aiohttp import web
 
-from homeassistant.components.camera import Camera
+from homeassistant.components.camera import Camera, CameraEntityFeature
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
@@ -21,6 +21,7 @@ from .entity import (
     get_live_stream,
 )
 from .live import LiveStream
+from .stream_view import feed_url, register_feed, unregister_feed
 
 MJPEG_BOUNDARY = "brinnoframe"
 FRAME_WAIT_SECONDS = 40
@@ -133,6 +134,7 @@ class BrinnoLiveCamera(BrinnoCloudEntity, Camera):
     """
 
     _attr_translation_key = "live"
+    _attr_supported_features = CameraEntityFeature.STREAM
 
     def __init__(
         self,
@@ -150,6 +152,9 @@ class BrinnoLiveCamera(BrinnoCloudEntity, Camera):
     async def async_added_to_hass(self) -> None:
         await super().async_added_to_hass()
         self._live.on_change = self._live_changed
+        feed_id = register_feed(self.hass, self._live)
+        self._feed_id = feed_id
+        self.async_on_remove(lambda: unregister_feed(self.hass, feed_id))
         self.async_on_remove(self._clear_listener)
 
     @callback
@@ -186,6 +191,13 @@ class BrinnoLiveCamera(BrinnoCloudEntity, Camera):
                 self.content_type = "image/gif"
                 return data
         return None
+
+    async def stream_source(self) -> str | None:
+        """H.264 feed for HLS / Google Home (wakes the camera on demand)."""
+        feed_id = getattr(self, "_feed_id", None)
+        if feed_id is None:
+            return None
+        return feed_url(self.hass, feed_id)
 
     async def handle_async_mjpeg_stream(
         self, request: web.Request
