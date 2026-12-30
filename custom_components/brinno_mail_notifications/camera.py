@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+from datetime import datetime
 import logging
 from typing import Any
 
@@ -11,6 +12,8 @@ from aiohttp import web
 from homeassistant.components.camera import Camera, CameraEntityFeature
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+from homeassistant.helpers.event import async_track_time_interval
+from homeassistant.util import dt as dt_util
 
 from .const import CONF_MAILBOX_NAME
 from .coordinator import BrinnoCloudCoordinator, BrinnoMailCoordinator
@@ -21,7 +24,15 @@ from .entity import (
     get_live_stream,
 )
 from .live import LiveStream
-from .stream_view import feed_url, register_feed, unregister_feed
+from .stream_view import (
+    SIGN_CHECK_INTERVAL,
+    SIGN_LIFETIME,
+    SIGN_REFRESH_BEFORE,
+    SIGN_REFRESH_FORCE,
+    feed_url,
+    register_feed,
+    unregister_feed,
+)
 
 MJPEG_BOUNDARY = "brinnoframe"
 FRAME_WAIT_SECONDS = 40
@@ -148,6 +159,9 @@ class BrinnoLiveCamera(BrinnoCloudEntity, Camera):
         self._live = live
         self._mail = mail
         self.content_type = "image/jpeg"
+        self._feed_id: str | None = None
+        # When the signed URL last handed to the stream expires.
+        self._source_expires: datetime | None = None
 
     async def async_added_to_hass(self) -> None:
         await super().async_added_to_hass()
@@ -156,6 +170,11 @@ class BrinnoLiveCamera(BrinnoCloudEntity, Camera):
         self._feed_id = feed_id
         self.async_on_remove(lambda: unregister_feed(self.hass, feed_id))
         self.async_on_remove(self._clear_listener)
+        self.async_on_remove(
+            async_track_time_interval(
+                self.hass, self._async_refresh_source, SIGN_CHECK_INTERVAL
+            )
+        )
 
     @callback
     def _clear_listener(self) -> None:
@@ -192,12 +211,34 @@ class BrinnoLiveCamera(BrinnoCloudEntity, Camera):
                 return data
         return None
 
-    async def stream_source(self) -> str | None:
-        """H.264 feed for HLS / Google Home (wakes the camera on demand)."""
-        feed_id = getattr(self, "_feed_id", None)
-        if feed_id is None:
+    def _signed_source(self) -> str | None:
+        if self._feed_id is None:
             return None
-        return feed_url(self.hass, feed_id)
+        self._source_expires = dt_util.utcnow() + SIGN_LIFETIME
+        return feed_url(self.hass, self._feed_id, SIGN_LIFETIME)
+
+    async def stream_source(self) -> str | None:
+        """H.264 feed for HLS / Google Home (wakes the camera on demand).
+
+        The URL is signed and expires; go2rtc asks for it again for each
+        session, and the stream object kept by Home Assistant gets a new one
+        from _async_refresh_source before it expires.
+        """
+        return self._signed_source()
+
+    @callback
+    def _async_refresh_source(self, _now: datetime | None = None) -> None:
+        """Give the kept stream a new signed URL before the old one expires."""
+        stream, expires = self.stream, self._source_expires
+        if stream is None or expires is None:
+            return
+        left = expires - dt_util.utcnow()
+        if left > SIGN_REFRESH_BEFORE:
+            return
+        if self._live.active and left > SIGN_REFRESH_FORCE:
+            return  # replacing the source restarts the worker: wait until idle
+        if (source := self._signed_source()) is not None:
+            stream.update_source(source)
 
     async def handle_async_mjpeg_stream(
         self, request: web.Request

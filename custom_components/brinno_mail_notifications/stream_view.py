@@ -2,14 +2,19 @@
 
 Home Assistant's stream component (used by Google Home / Chromecast / Nest Hub)
 needs an H.264 source. The Brinno live view is a sequence of JPEG frames, so
-this view pipes those frames through ffmpeg and serves MPEG-TS on a private
-local URL that only the camera entity knows (random id, new on every restart).
+this view pipes those frames through ffmpeg and serves MPEG-TS on a local URL.
+
+The view requires authentication like any other API view. The camera entity
+hands the stream worker (or go2rtc) a URL signed with ``async_sign_path`` that
+expires after ``SIGN_LIFETIME``, and replaces it before then (see
+``BrinnoLiveCamera``), so the URL alone never gives lasting access.
 """
 
 from __future__ import annotations
 
 import asyncio
 import contextlib
+from datetime import timedelta
 import logging
 import secrets
 from typing import TYPE_CHECKING
@@ -17,6 +22,7 @@ from typing import TYPE_CHECKING
 from aiohttp import web
 
 from homeassistant.components.http import HomeAssistantView
+from homeassistant.components.http.auth import async_sign_path
 from homeassistant.core import HomeAssistant
 
 from .const import DOMAIN
@@ -30,6 +36,16 @@ LIVE_TS_URL = f"/api/{DOMAIN}/live_ts/{{feed_id}}"
 DATA_LIVE_FEEDS = f"{DOMAIN}_live_feeds"
 FRAME_WAIT_SECONDS = 40
 CHUNK_SIZE = 65536
+
+# A signed feed URL is valid this long. The camera entity gives the stream a
+# new one once less than SIGN_REFRESH_BEFORE is left and nobody is watching
+# (replacing it restarts the stream worker), or in any case once less than
+# SIGN_REFRESH_FORCE is left. The signature is only checked when a request
+# starts, so a running stream is not cut when it expires.
+SIGN_LIFETIME = timedelta(hours=2)
+SIGN_REFRESH_BEFORE = timedelta(hours=1)
+SIGN_REFRESH_FORCE = timedelta(minutes=10)
+SIGN_CHECK_INTERVAL = timedelta(minutes=5)
 
 
 def register_feed(hass: HomeAssistant, live: LiveStream) -> str:
@@ -46,12 +62,22 @@ def unregister_feed(hass: HomeAssistant, feed_id: str) -> None:
     hass.data.get(DATA_LIVE_FEEDS, {}).pop(feed_id, None)
 
 
-def feed_url(hass: HomeAssistant, feed_id: str) -> str:
-    """Local URL of a feed, reachable by the stream worker and go2rtc."""
+def feed_url(
+    hass: HomeAssistant, feed_id: str, lifetime: timedelta = SIGN_LIFETIME
+) -> str:
+    """Signed local URL of a feed, for the stream worker and go2rtc."""
     api = hass.config.api
     scheme = "https" if api is not None and api.use_ssl else "http"
     port = api.port if api is not None else 8123
-    return f"{scheme}://127.0.0.1:{port}" + LIVE_TS_URL.format(feed_id=feed_id)
+    # Signed for Home Assistant's content user, not for whoever opened the
+    # camera: the worker keeps reopening the URL after that user is gone.
+    path = async_sign_path(
+        hass,
+        LIVE_TS_URL.format(feed_id=feed_id),
+        lifetime,
+        use_content_user=True,
+    )
+    return f"{scheme}://127.0.0.1:{port}{path}"
 
 
 def _find_ffmpeg(hass: HomeAssistant) -> str:
@@ -75,7 +101,7 @@ class BrinnoLiveTsView(HomeAssistantView):
 
     url = LIVE_TS_URL
     name = f"api:{DOMAIN}:live_ts"
-    requires_auth = False  # the random feed id is the secret
+    requires_auth = True  # the stream worker uses a signed URL (feed_url)
 
     def __init__(self, hass: HomeAssistant) -> None:
         self.hass = hass
