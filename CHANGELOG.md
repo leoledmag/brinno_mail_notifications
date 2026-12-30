@@ -4,6 +4,17 @@ Versions follow Home Assistant's scheme: `YEAR.MONTH.RELEASE`. Each section
 below becomes the notes of its GitHub release (see the "Publicar versión"
 workflow), so write it for users.
 
+## Unreleased
+
+### Security
+
+- The H.264 feed of the live view (`/api/brinno_mail_notifications/live_ts/…`)
+  now requires authentication. Before, anyone who could reach Home Assistant
+  and had the URL could watch the door camera, and wake it, also over remote
+  access. Home Assistant's stream worker and go2rtc now receive a signed URL
+  that expires after two hours and is replaced before then. Nothing changes
+  for dashboards, Google Home or other stream users.
+
 ## 2026.12.2
 
 ### New
